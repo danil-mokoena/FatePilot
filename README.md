@@ -5,7 +5,13 @@
 
 FatePilot is an independent Dalamud plugin that coordinates FATE sessions across selected zones and instances. Set a route, choose a return goal, manage teleport costs and follow the session from a compact, multilingual dashboard.
 
-**Version:** 1.5.3 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+**Version:** 1.6.0 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+
+### New in 1.6.0
+
+- **Integrations page, with GardenPilot.** FatePilot can now take garden breaks with GardenPilot (by the same author). Between FATEs — never during one or while waiting for a chain — when the garden's deadline is within your margin (default 30 minutes; a ready harvest counts as "now"), the travel module takes you to the door of your house or your free company's house, outside. GardenPilot tends and harvests, and FatePilot moves and clicks nothing meanwhile. Then it returns to the same zone and instance, goes on to the next route zone, or ends the session — your choice. GardenPilot gets 10 minutes before it is stopped. The status always says why. Each plugin still works on its own, and an incompatible GardenPilot version is never called. Untested in game.
+
+177 + 4 = 181 local tests pass, with zero build warnings/errors.
 
 ### New in 1.5.3
 
