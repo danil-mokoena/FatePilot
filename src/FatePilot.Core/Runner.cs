@@ -69,6 +69,7 @@ public sealed partial class Runner(IRuntime runtime)
             ResetRestock();
             ResetCompanion();
             ResetUpkeep();
+            ResetGarden();
             pendingOptions = null; OptionsError = null;
             previousGemstones = world.Gemstones;
             Selected = null;
@@ -145,6 +146,8 @@ public sealed partial class Runner(IRuntime runtime)
 
             if (State == RunState.Teleporting) { TickTeleport(w, now); return; }
             if (State == RunState.Gateway) { TickGateway(w, now); return; }
+            // 1.6: away from the route (housing district, GardenPilot's windows): its own checks only.
+            if (State == RunState.Gardening) { TickGarden(w, now); return; }
             if (State == RunState.SwitchingJob) { TickSwitchJob(w, now); return; }
             if (State == RunState.InstanceChange) { TickInstance(w, now); return; }
             if (w.Loading) { StopOrRecover(L.T("Transição de área não solicitada pelo FatePilot."), now); return; }
@@ -260,6 +263,7 @@ public sealed partial class Runner(IRuntime runtime)
                 return;
             }
         }
+        if (TryGarden(w, now)) return;
         if (TryRestock(w, now)) return;
         if (TryRepair(w, now)) return;
         if (TryAdvanceJobQueue(w, now)) return;
@@ -602,6 +606,7 @@ public sealed partial class Runner(IRuntime runtime)
             restockStage = RestockStage.None;
             nextInstance = restockInstance > 0 && restockInstance != w.Instance && restockInstance <= w.InstanceCount ? restockInstance : 0;
         }
+        ResumeGardenInstance(w);
         if (PendingReturnGoal != ReturnGoal.None) nextInstance = 0;
         if (nextInstance > 0)
         {

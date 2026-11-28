@@ -2,7 +2,14 @@ using System.Numerics;
 
 namespace FatePilot.Core;
 
-public enum RunState { Stopped, Selecting, Mounting, Moving, Landing, Syncing, Fighting, Waiting, HubApproach, InstanceChange, Teleporting, Finished, Faulted, StartingEvent, Restocking, Defending, Gateway, Paused, SwitchingJob, Repairing, Retrying, ToTrader, Buying }
+public enum RunState { Stopped, Selecting, Mounting, Moving, Landing, Syncing, Fighting, Waiting, HubApproach, InstanceChange, Teleporting, Finished, Faulted, StartingEvent, Restocking, Defending, Gateway, Paused, SwitchingJob, Repairing, Retrying, ToTrader, Buying, Gardening }
+// 1.6: GardenPilot (same author) as seen through its IPC contract; World.Garden is null when it is not loaded.
+public sealed record GardenLink(int ApiVersion, double? SecondsUntilDeadline, int ReadyCount, string Summary, bool Busy, string Status)
+{
+    public const int SupportedApi = 1;
+    public bool Compatible => ApiVersion == SupportedApi;
+}
+public enum GardenAfter { SameZone, NextZone, EndSession }
 public enum NotifyKind { Stopped, Goal, PriorityFate, Problem, Tell }
 public enum EventState { Other, Preparing = 3, Running = 4, Ending = 5, Ended = 7, Failed = 8 }
 public enum FateKind { Unknown, Combat, Collection, Defense, Escort }
@@ -110,8 +117,18 @@ public sealed class RunOptions
     public bool UseJobQueue { get; set; }
     public List<JobGoal> JobQueue { get; set; } = [];
 
+    // 1.6: between FATEs, go home and let GardenPilot tend the garden when its deadline is near.
+    public bool GardenCare { get; set; }
+    public int GardenMarginMinutes { get; set; } = 30;
+    public bool GardenFreeCompanyHouse { get; set; }
+    public GardenAfter GardenAfter { get; set; } = GardenAfter.SameZone;
+
     public void Validate()
     {
+        if (GardenMarginMinutes is < 0 or > 720)
+            throw new InvalidOperationException(L.T("A margem do jardim deve ficar entre 0 e 720 minutos."));
+        if (GardenCare && Route.Count == 0)
+            throw new InvalidOperationException(L.T("Adicione uma zona à rota para voltar depois de cuidar do jardim."));
         if (TicketMinimumFare < 0 || MaximumTeleportGil < 0)
             throw new InvalidOperationException(L.T("Os limites de gastos não podem ser negativos."));
         if (CollectionBatchSize is < 1 or > 99)
@@ -268,6 +285,9 @@ public sealed record World
     public bool CanUseFood { get; init; }
     public bool CanSelfRepair { get; init; }
     public bool RepairBusy { get; init; }
+    // 1.6: GardenPilot's state (null = not loaded) and whether the player stands on a housing plot outside.
+    public GardenLink? Garden { get; init; }
+    public bool AtHousingPlot { get; init; }
 }
 
 public interface IRuntime
@@ -308,4 +328,9 @@ public interface IRuntime
     void TalkTo(VendorActor trader);
     // Buys up to quantity of the item in the trader's open conversation; 0 closes the trader's windows.
     GemstoneBuyStep BuyGemstones(uint itemId, string name, int quantity);
+    // 1.6: travel to the player's (or the free company's) house, stopping outside at the door.
+    bool TravelHome(bool freeCompany);
+    // 1.6: GardenPilot's care run (tend + harvest) and its immediate stop.
+    bool GardenStartCare();
+    void GardenStop();
 }
