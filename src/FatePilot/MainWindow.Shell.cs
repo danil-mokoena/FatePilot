@@ -9,7 +9,7 @@ namespace FatePilot;
 
 internal sealed partial class MainWindow
 {
-    private enum Page { Session, Route, Fates, Map, Achievements, Jobs, Inventory, Supplies, Tracker, Diagnostics, About, Settings }
+    private enum Page { Session, Route, Fates, Map, Achievements, Jobs, Inventory, Supplies, Tracker, Diagnostics, About, Settings, Integrations }
     private Page page;
     private bool startPrompt, openStartPopup, tripPrompt;
     private static readonly Stack<(Vector2 Origin, float Width)> cards = new();
@@ -38,6 +38,7 @@ internal sealed partial class MainWindow
         NavItem(Page.Supplies, FontAwesomeIcon.ShoppingBasket, L.T("Suprimentos"));
         NavSection(L.T("FERRAMENTAS"));
         NavItem(Page.Tracker, FontAwesomeIcon.Globe, "Faloop");
+        NavItem(Page.Integrations, FontAwesomeIcon.Seedling, L.T("Integrações"));
         NavItem(Page.Diagnostics, FontAwesomeIcon.Stethoscope, L.T("Diagnóstico"));
         // About / Settings / status pinned to the foot of the sidebar.
         var navRow = 32 * scale + ImGui.GetStyle().ItemSpacing.Y;
@@ -81,6 +82,7 @@ internal sealed partial class MainWindow
             case Page.Jobs: PageTitle(L.T("Classes"), L.T("Fila de classes por nível, com troca automática de gearset.")); DrawJobs(); break;
             case Page.Supplies: PageTitle(L.T("Suprimentos"), L.T("Estoque, reposição e gastos de viagem.")); DrawCosts(); break;
             case Page.Tracker: PageTitle("Faloop", L.T("Consulte os relatos do mundo atual.")); DrawTracker(); break;
+            case Page.Integrations: PageTitle(L.T("Integrações"), L.T("Outros plugins do autor que trabalham junto com o FatePilot.")); DrawIntegrations(); break;
             case Page.Diagnostics: PageTitle(L.T("Diagnóstico"), L.T("Integrações e registro local da sessão.")); DrawDiagnostics(); break;
             case Page.About: DrawAbout(); break;
             case Page.Settings: PageTitle(L.T("Configurações"), L.T("Idioma e preferências da interface.")); DrawInterfaceSettings(); break;

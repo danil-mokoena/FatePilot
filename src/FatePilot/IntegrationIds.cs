@@ -37,6 +37,18 @@ internal static class IntegrationIds
     public const string PositioningPresetsGetActiveList = "BossMod.Presets.GetActiveList";
     public const string PositioningPresetsSetActiveList = "BossMod.Presets.SetActiveList";
     public const string PositioningPresetsSetForceDisabled = "BossMod.Presets.SetForceDisabled";
+    // 1.6: GardenPilot (same author), contract version 1.
+    public const string GardenPlugin = "GardenPilot";
+    public const string GardenApiVersion = "GardenPilot.ApiVersion";
+    public const string GardenNextDeadline = "GardenPilot.NextDeadline";
+    public const string GardenReadyCount = "GardenPilot.ReadyCount";
+    public const string GardenSummary = "GardenPilot.Summary";
+    public const string GardenStartCare = "GardenPilot.StartCare";
+    public const string GardenIsBusy = "GardenPilot.IsBusy";
+    public const string GardenStatus = "GardenPilot.Status";
+    public const string GardenStop = "GardenPilot.Stop";
+    // Lifestream property shortcut: (PropertyType Home = 1 / FC = 2, HouseEnterMode Walk_to_door = 1).
+    public const string TravelPropertyShortcut = "Lifestream.EnqueuePropertyShortcut";
     public const string TravelAbort = "Lifestream.Abort";
     public const string TravelAethernetTeleportById = "Lifestream.AethernetTeleportById";
     public const string TravelCanChangeInstance = "Lifestream.CanChangeInstance";

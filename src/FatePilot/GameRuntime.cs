@@ -136,6 +136,7 @@ internal sealed partial class GameRuntime : IRuntime, IDisposable
         greensShop.Reset();
         gemstoneShop.Reset();
         Attempt(nav.Stop);
+        Attempt(EndGarden);
         Attempt(combat.End);
         Attempt(travel.End);
         if (ownsTravelService)
@@ -261,6 +262,7 @@ internal sealed partial class GameRuntime : IRuntime, IDisposable
             CanSelfRepair = !loading && CanSelfRepair(), RepairBusy = RepairBusy,
             GemstoneTrader = loading ? null : TraderActor(),
             ItemCounts = loading ? new Dictionary<uint, int>() : QueueItemCounts(),
+            Garden = ReadGarden(), AtHousingPlot = !loading && AtHousingPlot(),
         };
     }
 
