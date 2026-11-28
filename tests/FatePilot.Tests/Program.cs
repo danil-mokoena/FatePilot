@@ -140,6 +140,75 @@ Test("1.5.2 an item on the ground nearby is picked up before fighting a monster 
     r.Tick(w with{Enemies=[new EnemyInfo(90,1,new(3,0,0),1,true)]},10);
     Assert(rt.LastTarget==90 && rt.CombatEnabled, "What attacks us still comes first");
 });
+RunOptions GardenOptions() { var o=Options(); o.ReturnAfterFates=0; o.Route=[zone1]; o.GardenCare=true; o.GardenMarginMinutes=30; return o; }
+var gardenDue=new GardenLink(1,600,2,"8 beds · 2 ready",false,"Idle.");
+Test("1.6 the garden is due only inside the margin and only with a compatible GardenPilot", () =>
+{
+    var o=GardenOptions();
+    Assert(Runner.GardenDue(gardenDue,o) && Runner.GardenDue(gardenDue with{SecondsUntilDeadline=0},o));
+    Assert(!Runner.GardenDue(gardenDue with{SecondsUntilDeadline=3600},o) && !Runner.GardenDue(gardenDue with{SecondsUntilDeadline=null},o));
+    Assert(!Runner.GardenDue(gardenDue with{ApiVersion=2},o) && !Runner.GardenDue(null,o));
+    o.GardenCare=false; Assert(!Runner.GardenDue(gardenDue,o));
+    o.GardenCare=true; o.Route=[]; Throws(o.Validate);
+});
+Test("1.6 garden break between FATEs: home, hand over without touching anything, back to the same zone and instance", () =>
+{
+    var w=world with{Fates=[],Garden=gardenDue};
+    var (r,rt)=Started(w,GardenOptions());
+    r.Tick(w,1);
+    Assert(r.State==RunState.Gardening && rt.HomeTrips==1, r.Status);
+    r.Tick(w with{Loading=true,Territory=339},2);
+    var plot=w with{Territory=339,AtHousingPlot=true};
+    r.Tick(plot,3); r.Tick(plot,4);
+    Assert(rt.CareStarts==1, r.Status);
+    var moves=rt.Moves;
+    r.Tick(plot with{Occupied=true,DialogueOpen=true,Garden=gardenDue with{Busy=true,Status="Tending bed 3."}},5);
+    Assert(r.State==RunState.Gardening && r.Status.Contains("Tending bed 3.") && rt.Moves==moves && rt.Teleports.Count==0, "GardenPilot's windows are not an interruption");
+    r.Tick(plot with{Garden=gardenDue with{SecondsUntilDeadline=80000,ReadyCount=0,Status="Done: 2 harvested."}},10);
+    r.Tick(plot,11);
+    Assert(rt.Teleports.Count==1 && rt.Teleports[0]==zone1 && r.State==RunState.Teleporting, r.Status);
+    r.Tick(w with{Loading=true},12);
+    r.Tick(w with{Instance=2},13);
+    Assert(r.State==RunState.HubApproach, "Back to instance 1: "+r.Status);
+    r.Tick(w with{Instance=1,Fates=[],Garden=gardenDue},40);
+    Assert(rt.HomeTrips==1, "No second trip right after a visit");
+});
+Test("1.6 a garden break never interrupts a FATE, and GardenPilot is stopped after 10 minutes", () =>
+{
+    var (r,rt)=Started(world,GardenOptions());
+    var inside=Engage(r);
+    r.Tick(inside with{Garden=gardenDue},7);
+    Assert(r.State==RunState.Fighting && rt.HomeTrips==0, "Never in the middle of a FATE");
+    var w=world with{Fates=[],Garden=gardenDue};
+    (r,rt)=Started(w,GardenOptions());
+    r.Tick(w,1); r.Tick(w with{Loading=true,Territory=339},2);
+    var plot=w with{Territory=339,AtHousingPlot=true,Garden=gardenDue with{Busy=true}};
+    r.Tick(plot,3); r.Tick(plot,4); r.Tick(plot,100);
+    Assert(rt.GardenStops==0 && r.State==RunState.Gardening);
+    r.Tick(plot,4+Runner.GardenCareLimit+1);
+    Assert(rt.GardenStops==1, r.Status);
+    r.Tick(plot,700);
+    Assert(rt.Teleports.Count==1 && rt.Teleports[0]==zone1);
+});
+Test("1.6 without GardenPilot, or when it refuses, the session stays on FATEs and says why", () =>
+{
+    var (r,rt)=Started(world,GardenOptions());
+    r.Tick(world,1);
+    Assert(rt.HomeTrips==0 && r.State==RunState.Mounting, "No GardenPilot: FATEs as usual");
+    var w=world with{Fates=[],Garden=gardenDue};
+    (r,rt)=Started(w,GardenOptions());
+    rt.RefuseCare=true;
+    r.Tick(w,1); r.Tick(w with{Loading=true,Territory=339},2);
+    var plot=w with{Territory=339,AtHousingPlot=true,Garden=gardenDue with{Status="No patch nearby."}};
+    r.Tick(plot,3); r.Tick(plot,4);
+    Assert(r.Status.Contains("Voltando") || r.Status.Contains("Returning") || rt.CareStarts==1, r.Status);
+    r.Tick(plot,5);
+    Assert(rt.Teleports.Count==1 && rt.Teleports[0]==zone1, r.Status);
+    var o=GardenOptions(); o.GardenAfter=GardenAfter.EndSession;
+    (r,rt)=Started(w,o); rt.RefuseHome=true;
+    r.Tick(w,1);
+    Assert(r.State!=RunState.Gardening && rt.HomeTrips==1 && r.IsRunning, "A refused trip keeps the session going");
+});
 Test("1.5.2 a batch never asks for more items than the FATE still needs", () =>
 {
     Assert(Runner.ItemsStillNeeded(88,5.5)==3 && Runner.ItemsStillNeeded(50,0)==null && Runner.ItemsStillNeeded(99,5.5)==1);
@@ -1732,4 +1801,9 @@ sealed class Fake : IRuntime
     public Func<int,GemstoneBuyStep>? Buy;
     public GemstoneBuyStep BuyGemstones(uint itemId,string name,int quantity)
     { BuyCalls.Add((itemId,quantity)); return Buy?.Invoke(quantity) ?? new("not scripted",Manual:true); }
+    public int HomeTrips, CareStarts, GardenStops;
+    public bool RefuseHome, RefuseCare;
+    public bool TravelHome(bool freeCompany){ HomeTrips++; return !RefuseHome; }
+    public bool GardenStartCare(){ CareStarts++; return !RefuseCare; }
+    public void GardenStop()=>GardenStops++;
 }
