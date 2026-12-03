@@ -31,7 +31,9 @@ internal sealed class FateLevelCatalog
     public static (int Min, int Max) Band(int level, int above) => (Math.Max(1, level - 2), level + above);
 
     // Best unlocked zones for this level, most FATEs in the band first (at most `count`).
-    public List<LevelZone> Best(int level, int above, IReadOnlyList<Destination> unlocked, int count = 3)
+    // 1.6.1: up to 6 zones (was 3), so the route covers more of the level band.
+    public const int RouteZones = 6;
+    public List<LevelZone> Best(int level, int above, IReadOnlyList<Destination> unlocked, int count = RouteZones)
     {
         if (!Ready || level <= 0) return [];
         var (min, max) = Band(level, above);
