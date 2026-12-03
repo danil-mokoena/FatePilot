@@ -5,7 +5,14 @@
 
 FatePilot is an independent Dalamud plugin that coordinates FATE sessions across selected zones and instances. Set a route, choose a return goal, manage teleport costs and follow the session from a compact, multilingual dashboard.
 
-**Version:** 1.6.0 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+**Version:** 1.6.1 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+
+### Improved in 1.6.1
+
+- **Route for my level now picks up to 6 zones** (was 3): the unlocked zones with the most FATEs in your level band, most first. The manual route has no limit.
+- **Shared catalog.** `pluginmaster.json` now lists every plugin by the author (FatePilot and GardenPilot), so one custom repository in Dalamud installs both. Publishing FatePilot replaces only its own entry.
+
+181 local tests pass, with zero build warnings/errors.
 
 ### New in 1.6.0
 

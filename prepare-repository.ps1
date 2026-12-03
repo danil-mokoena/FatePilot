@@ -36,7 +36,19 @@ $entry = [ordered]@{
     LastUpdate = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 }
 $catalogPath = Join-Path $PSScriptRoot 'pluginmaster.json'
-$json = ConvertTo-Json -InputObject @($entry) -Depth 5
+# The catalog is shared with the author's other plugins (GardenPilot): keep their entries and
+# replace only FatePilot's. Copy the live catalog from main to pluginmaster.json before building.
+$others = @()
+if (Test-Path -LiteralPath $catalogPath) {
+    $existing = @(Get-Content -LiteralPath $catalogPath -Raw -Encoding utf8 | ConvertFrom-Json)
+    foreach ($item in $existing) {
+        if (-not $item.InternalName -or -not $item.AssemblyVersion -or -not $item.DownloadLinkInstall) { throw 'The existing pluginmaster.json has an invalid entry; fix it before preparing the catalog.' }
+        if ($item.InternalName -ne 'FatePilot') { $others += $item }
+    }
+}
+$all = @(@($entry) + $others | Sort-Object { if ($_ -is [System.Collections.IDictionary]) { $_['Name'] } else { $_.Name } })
+$json = ConvertTo-Json -InputObject $all -Depth 5
+if ($others.Count -gt 0) { Write-Output ('Kept in the catalog: ' + (($others | ForEach-Object { "$($_.InternalName) $($_.AssemblyVersion)" }) -join ', ')) }
 [IO.File]::WriteAllText($catalogPath, $json + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
 Write-Output ('Prepared catalog: ' + $catalogPath)
 Write-Output ('After publication: https://raw.githubusercontent.com/' + $Owner + '/' + $Repository + '/main/pluginmaster.json')
