@@ -288,6 +288,8 @@ public sealed record World
     // 1.6: GardenPilot's state (null = not loaded) and whether the player stands on a housing plot outside.
     public GardenLink? Garden { get; init; }
     public bool AtHousingPlot { get; init; }
+    // 1.6.2: why the ability module took control back (null = we still hold it).
+    public string? ControlLost { get; init; }
 }
 
 public interface IRuntime

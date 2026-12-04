@@ -84,6 +84,7 @@ public sealed partial class Runner(IRuntime runtime)
             idleSince = noEnemySince = now;
             seenFates.Clear(); lastAppearance.Clear(); lastHistoryTick = zoneSince = now; idleMoved = false;
             retriesUsed = 0; retryReason = null;
+            retakes.Clear();
             chainId = 0; reviving = teleportShortcut = false;
             Enter(RunState.Selecting, L.T("Procurando FATEs elegíveis."), now);
         }
@@ -120,7 +121,9 @@ public sealed partial class Runner(IRuntime runtime)
             if (!w.LoggedIn && !w.Loading) { Stop(L.T("Sessão encerrada: personagem desconectado."), true); return; }
             if (State != RunState.Paused && TickDeath(w, now)) return;
             if (w.Restricted) { Stop(L.T("Automação encerrada ao entrar em conteúdo instanciado/PvP."), true); return; }
-            if (w.Job != 0 && w.Job != sessionJob && State is not (RunState.Paused or RunState.SwitchingJob or RunState.Retrying or RunState.Buying)) { Stop(L.T("A classe mudou durante a sessão."), true); return; }
+            // 1.6.2: a new combat job is adopted, and a revoked lease is taken again, instead of stopping.
+            if (HandleJobChange(w, now)) return;
+            if (HandleControlLost(w, now)) return;
             if (State == RunState.Paused) { lastHistoryTick = now; return; }
             if (State == RunState.Retrying) { lastHistoryTick = now; TickRetry(w, now); return; }
             RecordHistory(w, now);

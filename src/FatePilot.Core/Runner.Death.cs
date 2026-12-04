@@ -28,6 +28,9 @@ public sealed partial class Runner
         if (!reviving) return false;
         if (w.Loading || !w.LoggedIn || w.Occupied) { Status = L.T("Voltando à vida…"); return true; }
         reviving = false;
+        // 1.6.2: the ability and positioning modules may have dropped our control while we were down.
+        if (!Retake(L.T("Revivido; controle de combate e movimento retomado."), now)) return true;
+        if (w.Job != 0 && CombatJob(w.Job)) sessionJob = w.Job;
         lastMotion = now; lastPosition = w.Position;
         idleSince = noEnemySince = now;
         if (w.Territory != expectedTerritory)
