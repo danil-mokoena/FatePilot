@@ -1,4 +1,11 @@
 {
+  "A classe mudou para uma classe sem combate. Troque para uma classe de combate e inicie de novo.": "The job changed to a non-combat job. Switch to a combat job and start again.",
+  "Classe trocada; esperando para retomar o controle.": "Job changed; waiting to take control again.",
+  "Classe trocada; controle retomado na nova classe.": "Job changed; control taken again on the new job.",
+  "O módulo de habilidades revogou o controle {0} vezes em 10 minutos. Sessão parada para não disputar com você: {1}": "The ability module revoked control {0} times in 10 minutes. Session stopped so as not to fight you for it: {1}",
+  "O módulo de habilidades revogou o controle ({0}); controle retomado.": "The ability module revoked control ({0}); control taken again.",
+  "Não foi possível retomar o controle: {0}": "Could not take control again: {0}",
+  "Revivido; controle de combate e movimento retomado.": "Revived; combat and movement control taken again.",
   "GardenPilot não está ativo; o cuidado do jardim fica de fora desta sessão.": "GardenPilot is not active; garden care is left out of this session.",
   "Versão do GardenPilot incompatível com esta versão do FatePilot. Atualize os dois plugins.": "This GardenPilot version is incompatible with this FatePilot version. Update both plugins.",
   "Esperando a ação atual terminar para ir ao jardim.": "Waiting for the current action to finish before going to the garden.",

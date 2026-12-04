@@ -1,4 +1,11 @@
 {
+  "A classe mudou para uma classe sem combate. Troque para uma classe de combate e inicie de novo.": "La classe a changé pour une classe sans combat. Passe à une classe de combat et relance.",
+  "Classe trocada; esperando para retomar o controle.": "Classe changée ; attente pour reprendre le contrôle.",
+  "Classe trocada; controle retomado na nova classe.": "Classe changée ; contrôle repris avec la nouvelle classe.",
+  "O módulo de habilidades revogou o controle {0} vezes em 10 minutos. Sessão parada para não disputar com você: {1}": "Le module de compétences a retiré le contrôle {0} fois en 10 minutes. Session arrêtée pour ne pas te le disputer : {1}",
+  "O módulo de habilidades revogou o controle ({0}); controle retomado.": "Le module de compétences a retiré le contrôle ({0}) ; contrôle repris.",
+  "Não foi possível retomar o controle: {0}": "Impossible de reprendre le contrôle : {0}",
+  "Revivido; controle de combate e movimento retomado.": "Ranimé ; contrôle du combat et des déplacements repris.",
   "GardenPilot não está ativo; o cuidado do jardim fica de fora desta sessão.": "GardenPilot n'est pas actif ; l'entretien du jardin est exclu de cette session.",
   "Versão do GardenPilot incompatível com esta versão do FatePilot. Atualize os dois plugins.": "Cette version de GardenPilot est incompatible avec cette version de FatePilot. Mets à jour les deux plugins.",
   "Esperando a ação atual terminar para ir ao jardim.": "Attente de la fin de l'action en cours avant d'aller au jardin.",
