@@ -5,7 +5,15 @@
 
 FatePilot is an independent Dalamud plugin that coordinates FATE sessions across selected zones and instances. Set a route, choose a return goal, manage teleport costs and follow the session from a compact, multilingual dashboard.
 
-**Version:** 1.6.1 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+**Version:** 1.6.2 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+
+### Fixed in 1.6.2
+
+- **Changing to another combat job no longer stops the session.** FatePilot adopts the new job: it takes control again with a fresh rotation lease and a movement preset for that job (melee or ranged), and carries on. Changing to a crafter or gatherer still stops, with a clear message.
+- **"Ability module revoked control" no longer stops the session.** When WrathCombo takes control back, FatePilot takes it again and says so in the log. If it is revoked more than 3 times in 10 minutes, the session stops, so FatePilot never fights you for control.
+- **Dying no longer stops the session.** The control checks are relaxed while the character is dead or reviving (they used to end the session before the respawn prompt could be accepted). FatePilot accepts the return-to-home-point prompt (or a raise), takes control again once back on its feet, and returns to the route.
+
+181 + 2 = 183 local tests pass, with zero build warnings/errors. Untested in game.
 
 ### Improved in 1.6.1
 

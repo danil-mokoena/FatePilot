@@ -40,7 +40,10 @@ $catalogPath = Join-Path $PSScriptRoot 'pluginmaster.json'
 # replace only FatePilot's. Copy the live catalog from main to pluginmaster.json before building.
 $others = @()
 if (Test-Path -LiteralPath $catalogPath) {
-    $existing = @(Get-Content -LiteralPath $catalogPath -Raw -Encoding utf8 | ConvertFrom-Json)
+    $text = Get-Content -LiteralPath $catalogPath -Raw -Encoding utf8
+    # An empty file means the live catalog failed to download: never publish a catalog built from it.
+    if ([string]::IsNullOrWhiteSpace($text)) { throw 'pluginmaster.json is empty; download the live catalog again before preparing it.' }
+    $existing = @($text | ConvertFrom-Json)
     foreach ($item in $existing) {
         if (-not $item.InternalName -or -not $item.AssemblyVersion -or -not $item.DownloadLinkInstall) { throw 'The existing pluginmaster.json has an invalid entry; fix it before preparing the catalog.' }
         if ($item.InternalName -ne 'FatePilot') { $others += $item }
