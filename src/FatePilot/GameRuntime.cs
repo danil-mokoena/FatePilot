@@ -152,10 +152,10 @@ internal sealed partial class GameRuntime : IRuntime, IDisposable
         if (errors.Count > 0) throw new InvalidOperationException(string.Join(" | ", errors));
     }
 
-    public void ValidateControl()
+    public void ValidateControl(bool lenient = false)
     {
         combat.CleanupMap();
-        if (session) combat.HealthCheck();
+        if (session) combat.HealthCheck(lenient);
     }
 
     public void Update(World world)
@@ -263,6 +263,7 @@ internal sealed partial class GameRuntime : IRuntime, IDisposable
             GemstoneTrader = loading ? null : TraderActor(),
             ItemCounts = loading ? new Dictionary<uint, int>() : QueueItemCounts(),
             Garden = ReadGarden(), AtHousingPlot = !loading && AtHousingPlot(),
+            ControlLost = session ? combat.Revoked : null,
         };
     }
 

@@ -123,9 +123,14 @@ internal sealed class Combat : IDisposable
         log(L.T("módulo de habilidades: controle temporário concedido. módulo de posicionamento: preset de movimento validado."));
     }
 
-    public void HealthCheck()
+    // 1.6.2: why the ability module took control back; the runner takes it again (or stops if it
+    // keeps happening). No longer an immediate stop.
+    public string? Revoked => cancelled;
+
+    // lenient: dead, reviving or changing job — the modules may reset their state; the runner retakes control right after.
+    public void HealthCheck(bool lenient = false)
     {
-        if (cancelled != null) throw new InvalidOperationException(cancelled);
+        if (cancelled != null || lenient) return;
         if (recovery == null) return;
         var current = ActiveList();
         if (active && current.Count == 0 && !Services.Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]
@@ -147,6 +152,8 @@ internal sealed class Combat : IDisposable
     }
     private void SetAbilities(bool enabled)
     {
+        // Revoked between reading the world and acting on it: the runner retakes control next tick.
+        if (lease == null && cancelled != null && !releasing) return;
         if (lease == null) throw new InvalidOperationException(cancelled ?? L.T("Controle do módulo de habilidades indisponível."));
         Check(pi.GetIpcSubscriber<Guid, bool, object>(IntegrationIds.AbilitiesSetAutoRotationState).InvokeFunc(lease.Value, enabled), L.T("rotação"));
     }

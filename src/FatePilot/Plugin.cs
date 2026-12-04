@@ -171,7 +171,7 @@ public sealed class Plugin : IDalamudPlugin
             }
             FollowLevelRoute(world, false);
             var oldState = runner.State;
-            runtime.ValidateControl();
+            runtime.ValidateControl(runner.InControlTransition(world));
             runner.Tick(world, now);
             // 1.3: experience and seals earned this session.
             var exp = ProgressReader.Exp();
