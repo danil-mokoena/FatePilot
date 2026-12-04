@@ -950,7 +950,41 @@ Test("Crafter or gatherer jobs are refused before any module is touched", () =>
         Assert(!r.IsRunning, r.Status);
     }
 });
-Test("Job change stops and releases ownership", () => { var (r,f)=Started(); r.Tick(world with { Job=23 },1); Assert(r.State==RunState.Faulted && f.Ends==1); });
+Test("1.6.2 a change to another combat job is adopted; a change to a crafter stops and releases ownership", () =>
+{
+    var (r,f)=Started(); r.Tick(world,1);
+    r.Tick(world with { Job=23 },2);
+    Assert(r.IsRunning && f.Suspends==1 && f.Resumes==1 && f.Ends==0, r.Status);
+    r.Tick(world with { Job=23 },3);
+    Assert(r.IsRunning && f.Resumes==1, "The new job is now the session's job");
+    Assert(r.InControlTransition(world with { Job=19 }) && !r.InControlTransition(world with { Job=23 }));
+    r.Tick(world with { Job=23, Casting=true },4); r.Tick(world with { Job=8 },5);
+    Assert(r.State==RunState.Faulted && f.Ends==1);
+});
+Test("1.6.2 a revoked ability lease is taken again, but not without end", () =>
+{
+    var (r,f)=Started(); r.Tick(world,1);
+    r.Tick(world with { ControlLost="1: test" },2);
+    Assert(r.IsRunning && f.Resumes==1, r.Status);
+    r.Tick(world with { ControlLost="1: test" },3); r.Tick(world with { ControlLost="1: test" },4);
+    Assert(r.IsRunning && f.Resumes==3);
+    r.Tick(world with { ControlLost="1: test" },5);
+    Assert(r.State==RunState.Faulted, "A fourth revocation in 10 minutes stops: someone wants control back");
+    (r,f)=Started(); r.Tick(world,1);
+    foreach (var t in new[]{ 2.0, 700, 1400, 2100 }) r.Tick(world with { ControlLost="1: test" },t);
+    Assert(r.IsRunning && f.Resumes==4, "Spread over time, each one is retaken");
+});
+Test("1.6.2 after dying, control is taken again before carrying on, even with the lease revoked meanwhile", () =>
+{
+    var (r,f)=Started(); r.Tick(world,1);
+    Assert(r.InControlTransition(world with { Dead=true }));
+    r.Tick(world with { Dead=true, ControlLost="1: dead" },2); r.Tick(world with { Dead=true, ControlLost="1: dead" },5);
+    Assert(r.IsRunning && f.Respawns>=1 && f.Resumes==0);
+    r.Tick(world with { ControlLost="1: dead" },8);
+    Assert(r.IsRunning && f.Resumes==1 && r.State==RunState.Selecting, r.Status);
+    r.Tick(world,9);
+    Assert(r.IsRunning && f.Resumes==1);
+});
 Test("Unexpected loading stops before movement", () => { var (r,f)=Started(); r.Tick(world with { Loading=true },1); Assert(r.State==RunState.Faulted && f.Moves==0); });
 Test("An unexpected dialog stops the session", () => { var (r,f)=Started(); r.Tick(world with { Occupied=true },1); Assert(!r.IsRunning && f.Ends==1); });
 Test("Other travel automation interrupts the session", () => { var (r,f)=Started(); r.Tick(world with { TravelBusy=true },1); Assert(r.State==RunState.Faulted && f.Ends==1); });
