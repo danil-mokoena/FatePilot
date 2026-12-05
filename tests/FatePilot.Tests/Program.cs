@@ -169,6 +169,54 @@ Test("1.7 phantom crystal: 5 FATEs in each ticked Dawntrail zone, others ignored
     var q=RelicCatalog.CrystalQuota([1187,1188,1188,1190,1191,1192,134]);
     Assert(q.Count==5 && q.Values.All(v=>v==5) && !q.ContainsKey(134) && !q.ContainsKey(1189), "Quota per ticked zone");
 });
+Test("1.8 phantom crystal counters: monster bits and FATE bytes decode as the game stores them", () =>
+{
+    ushort[] raw=[0,0,0x0070,0,0x0005,0x0300,0];
+    var t=PhantomCrystal.Tasks;
+    Assert(PhantomCrystal.Progress(t.First(x=>x.Counter==64),raw)==5 && PhantomCrystal.Progress(t.First(x=>x.Counter==65),raw)==0, "Zone pair: low byte first");
+    Assert(PhantomCrystal.Progress(t.First(x=>x.Counter==67),raw)==3, "High byte of the Yak T'el/Shaaloani slot");
+    Assert(!PhantomCrystal.Done(t.First(x=>x.Counter==40),raw) && PhantomCrystal.Done(t.First(x=>x.Counter==41),raw) && PhantomCrystal.Done(t.First(x=>x.Counter==43),raw), "Bits 35-38");
+    Assert(PhantomCrystal.ZoneDone(1187,raw,false) && !PhantomCrystal.ZoneDone(1187,raw,true), "FATEs done, one monster missing");
+    Assert(t.Count==30 && t.Count(x=>x.Kind==CrystalTaskKind.Kill)==24 && PhantomCrystal.Zones.All(z=>PhantomCrystal.In(z).Count()==5));
+    var spawn=t.First(x=>x.Counter==40).Spawn;
+    var back=MapProjection.ToMapCoordinates(spawn,100,0,0);
+    Assert(MathF.Abs(back.X-31.6f)<0.01f && MathF.Abs(back.Y-15.2f)<0.01f, "Map coordinates round-trip");
+});
+Test("1.8 crystal route: hunts a missing monster when no FATE is up, then moves on when the zone is done", () =>
+{
+    var urq=new Destination(1187,200,"Urqopacha"); var koz=new Destination(1188,201,"Kozama'uka");
+    var o=Options(); o.ReturnAfterFates=0; o.Route=[urq,koz]; o.PhantomCrystal=true; o.HuntCrystalMonsters=true; o.StopWhenQuotasDone=true;
+    o.Validate();
+    ushort[] missing=[0,0,0x0070,0,0x0005,0,0];
+    var w=world with{Territory=1187,Fates=[],Crystal=new CrystalState(missing,true)};
+    var (r,rt)=Started(w,o);
+    r.Tick(w,1);
+    Assert(r.State==RunState.Hunting && r.HuntTarget?.Counter==40, "Ratel missing: hunt it. "+r.Status);
+    r.Tick(w,2);
+    Assert(rt.Moves>0, "Goes to the spawn area. "+r.Status);
+    var mob=new EnemyInfo(555,0,w.Position+new Vector3(5,0,0),1,false){BaseId=17475};
+    r.Tick(w with{Enemies=[mob]},3);
+    Assert(rt.LastTarget==555 && rt.CombatEnabled, "Fights the ratel. "+r.Status);
+    var done=w with{Crystal=new CrystalState([0,0,0x0078,0,0x0005,0,0],true)};
+    r.Tick(done,4);
+    Assert(r.State==RunState.Selecting, "Counted: hunt over. "+r.Status);
+    r.Tick(done,5);
+    Assert(rt.Teleports.LastOrDefault()==koz, "Zone done (FATEs and monsters): next zone. "+r.Status);
+});
+Test("1.8 a FATE that shows up ends the hunt; no crystal reading means no hunt", () =>
+{
+    var urq=new Destination(1187,200,"Urqopacha");
+    var o=Options(); o.ReturnAfterFates=0; o.Route=[urq]; o.PhantomCrystal=true; o.HuntCrystalMonsters=true;
+    var w=world with{Territory=1187,Fates=[],Crystal=new CrystalState([0,0,0,0,0,0,0],true)};
+    var (r,rt)=Started(w,o);
+    r.Tick(w,1);
+    Assert(r.State==RunState.Hunting, r.Status);
+    r.Tick(w with{Fates=[fate with{TerritoryId=1187}]},7);
+    Assert(r.Selected!=null && r.State!=RunState.Hunting, "FATE first. "+r.Status);
+    var (r2,_)=Started(w with{Crystal=null},o);
+    r2.Tick(w with{Crystal=null},1);
+    Assert(r2.State!=RunState.Hunting, "Unreadable crystal: plain FATE waiting. "+r2.Status);
+});
 Test("1.7 relic item goals: a zone is left once its item is in the bag, and the session ends when all are", () =>
 {
     var step=RelicCatalog.Steps.First(s=>s.Id=="phantom-demiatma");
@@ -1887,4 +1935,5 @@ sealed class Fake : IRuntime
     public bool TravelHome(bool freeCompany){ HomeTrips++; return !RefuseHome; }
     public bool GardenStartCare(){ CareStarts++; return !RefuseCare; }
     public void GardenStop()=>GardenStops++;
+    public Vector3? Ground(Vector3 near) => near;
 }
