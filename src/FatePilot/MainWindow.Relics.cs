@@ -83,7 +83,8 @@ internal sealed partial class MainWindow
     {
         BeginCard("relicCrystal");
         CardTitle(FontAwesomeIcon.Gem, L.T("Phantom · cristal (Dawntrail)"));
-        ImGui.TextWrapped(L.T("Cada cristal pede {0} FATEs em {1} das 6 zonas de Dawntrail. Marque as zonas que o seu cristal pede.", RelicCatalog.PhantomCrystalFates, RelicCatalog.PhantomCrystalZoneCount));
+        ImGui.TextWrapped(L.T("Cada cristal pede {0} FATEs com nota máxima (ouro) em {1} das 6 zonas de Dawntrail. Marque só as zonas que ainda faltam no seu cristal (Martial Memories).", RelicCatalog.PhantomCrystalFates, RelicCatalog.PhantomCrystalZoneCount));
+        ImGui.TextDisabled(L.T("O FatePilot conta FATEs concluídos, mas não consegue ler a nota. Se algum não sair ouro, aumente a cota da zona na página Rota."));
         ImGui.Spacing();
         foreach (var territory in RelicCatalog.PhantomCrystalZones)
         {
@@ -96,8 +97,9 @@ internal sealed partial class MainWindow
             }
         }
         ImGui.Spacing();
-        var ready = crystalZones.Count == RelicCatalog.PhantomCrystalZoneCount;
-        if (!ready) ImGui.TextColored(Gold, L.T("Marcadas: {0} de {1}.", crystalZones.Count, RelicCatalog.PhantomCrystalZoneCount));
+        var ready = crystalZones.Count is > 0 and <= RelicCatalog.PhantomCrystalZoneCount;
+        if (crystalZones.Count == 0) ImGui.TextColored(Gold, L.T("Marque pelo menos uma zona."));
+        else if (!ready) ImGui.TextColored(Gold, L.T("Um cristal pede no máximo {0} zonas.", RelicCatalog.PhantomCrystalZoneCount));
         ImGui.BeginDisabled(runner.IsRunning || !ready);
         PushPrimaryButton();
         var build = ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Route, L.T("Montar rota do cristal") + "###buildCrystal");
