@@ -70,6 +70,7 @@ public sealed partial class Runner(IRuntime runtime)
             ResetCompanion();
             ResetUpkeep();
             ResetGarden();
+            ResetHunt();
             pendingOptions = null; OptionsError = null;
             previousGemstones = world.Gemstones;
             Selected = null;
@@ -202,6 +203,7 @@ public sealed partial class Runner(IRuntime runtime)
             if (w.NavError != null)
             {
                 // A failed path while idling (hotspot) is not worth a FATE skip or a stop: just keep waiting here.
+                if (State == RunState.Hunting) { runtime.Log(L.T("Navegação: {0}", w.NavError)); SkipHunt(L.T("Sem caminho até o monstro do cristal; tentando outro alvo."), now); return; }
                 if (Selected == null && State == RunState.Waiting)
                 { runtime.Log(L.T("Navegação: {0}", w.NavError)); runtime.StopMovement(); idleMoved = true; return; }
                 SkipOrFail(L.T("Navegação: {0}", w.NavError), now); return;
@@ -224,6 +226,7 @@ public sealed partial class Runner(IRuntime runtime)
                 case RunState.Fighting: TickFight(w, now); break;
                 case RunState.StartingEvent: TickStartEvent(w, now); break;
                 case RunState.HubApproach: TickHub(w, now); break;
+                case RunState.Hunting: TickHunt(w, now); break;
             }
         }
         catch (Exception ex) { runtime.Log($"{ex.GetBaseException().GetType().Name}: {ex.GetBaseException().Message}"); Stop(ex.GetBaseException().Message, true); }
@@ -296,6 +299,8 @@ public sealed partial class Runner(IRuntime runtime)
         }
         var fate = Selection.Choose(w, options, excludedUntil, now);
         if (fate != null) { BeginFate(fate, w, now); return; }
+        // 1.8: no FATE to do: hunt the Phantom crystal's monsters of this zone, if any are missing.
+        if (TryHunt(w, now)) return;
         if (State != RunState.Waiting) { idleSince = now; Enter(RunState.Waiting, L.T("Aguardando FATEs elegíveis."), now); }
         if (TryIdleToHotspot(w, now)) return;
         if (now - idleSince < options.IdleSeconds) return;

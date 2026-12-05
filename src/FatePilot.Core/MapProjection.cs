@@ -22,6 +22,10 @@ public static class MapProjection
         return new(Axis(world.X, offsetX), Axis(world.Z, offsetY));
     }
 
+    // 1.8: inverse of ToMapCoordinates for one axis (map coordinate → world X or Z).
+    public static float FromMapCoordinate(float coordinate, ushort sizeFactor, short offset) =>
+        (coordinate - 1f - 2048f / Math.Max((ushort)1, sizeFactor)) / 0.02f - offset;
+
     // Screen direction of the player's facing (x right, y down = map south).
     public static Vector2 Facing(float rotation) => new(MathF.Sin(rotation), MathF.Cos(rotation));
 

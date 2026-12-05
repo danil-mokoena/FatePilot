@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace FatePilot.Core;
 
-public enum RunState { Stopped, Selecting, Mounting, Moving, Landing, Syncing, Fighting, Waiting, HubApproach, InstanceChange, Teleporting, Finished, Faulted, StartingEvent, Restocking, Defending, Gateway, Paused, SwitchingJob, Repairing, Retrying, ToTrader, Buying, Gardening }
+public enum RunState { Stopped, Selecting, Mounting, Moving, Landing, Syncing, Fighting, Waiting, HubApproach, InstanceChange, Teleporting, Finished, Faulted, StartingEvent, Restocking, Defending, Gateway, Paused, SwitchingJob, Repairing, Retrying, ToTrader, Buying, Gardening, Hunting }
 // 1.6: GardenPilot (same author) as seen through its IPC contract; World.Garden is null when it is not loaded.
 public sealed record GardenLink(int ApiVersion, double? SecondsUntilDeadline, int ReadyCount, string Summary, bool Busy, string Status)
 {
@@ -34,6 +34,8 @@ public readonly record struct FateKey(uint Territory, int Instance, ushort Id, l
 public sealed record EnemyInfo(ulong Id, ushort FateId, Vector3 Position, float Hitbox, bool TargetingPlayer)
 {
     public uint NameId { get; init; }
+    // 1.8: BNpcBase id (recognises the Phantom crystal's monsters).
+    public uint BaseId { get; init; }
     // 1.3.2: who this enemy is attacking (0 = nobody), so FATE NPCs under attack get defended.
     public ulong TargetId { get; init; }
     // The enemy is attacking a friendly NPC (not a player).
@@ -129,6 +131,10 @@ public sealed class RunOptions
     public bool StopWhenQuotasDone { get; set; }
     // 1.7: item goals per route zone (relic items): the zone is done once the bag holds enough.
     public List<ZoneItemGoal> ItemGoals { get; set; } = [];
+    // 1.8: route goals come from the Phantom crystal as read from the game (FATE counters, and the
+    // monsters too when HuntCrystalMonsters is on). FateQuota stays as the fallback if it can't be read.
+    public bool PhantomCrystal { get; set; }
+    public bool HuntCrystalMonsters { get; set; }
 
     public void Validate()
     {
@@ -138,7 +144,8 @@ public sealed class RunOptions
             throw new InvalidOperationException(L.T("As metas de itens por zona contêm valores inválidos."));
         if (FateQuota.Values.Any(q => q is < 0 or > 999))
             throw new InvalidOperationException(L.T("A cota de FATEs por zona deve ficar entre 0 e 999."));
-        if (StopWhenQuotasDone && !Route.Any(d => FateQuota.GetValueOrDefault(d.TerritoryId) > 0 || ItemGoals.Any(g => g.Territory == d.TerritoryId)))
+        if (StopWhenQuotasDone && !Route.Any(d => FateQuota.GetValueOrDefault(d.TerritoryId) > 0 || ItemGoals.Any(g => g.Territory == d.TerritoryId)
+            || (PhantomCrystal && Core.PhantomCrystal.Zones.Contains(d.TerritoryId))))
             throw new InvalidOperationException(L.T("Para encerrar ao cumprir as cotas, defina a cota de pelo menos uma zona da rota."));
         if (GardenMarginMinutes is < 0 or > 720)
             throw new InvalidOperationException(L.T("A margem do jardim deve ficar entre 0 e 720 minutos."));
@@ -305,6 +312,8 @@ public sealed record World
     public bool AtHousingPlot { get; init; }
     // 1.6.2: why the ability module took control back (null = we still hold it).
     public string? ControlLost { get; init; }
+    // 1.8: the Phantom crystal's counters (null = not readable).
+    public CrystalState? Crystal { get; init; }
 }
 
 public interface IRuntime
@@ -350,4 +359,6 @@ public interface IRuntime
     // 1.6: GardenPilot's care run (tend + harvest) and its immediate stop.
     bool GardenStartCare();
     void GardenStop();
+    // 1.8: a reachable point on the navigation mesh near (x, z), at any height (null = none).
+    Vector3? Ground(Vector3 near);
 }
