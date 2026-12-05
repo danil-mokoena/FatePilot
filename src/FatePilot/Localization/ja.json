@@ -1,4 +1,7 @@
 {
+  "Ao iniciar, ao subir de nível e ao trocar de classe (inclusive pela fila de classes), a rota é refeita com estas zonas. Usa o nível real da classe, não o nível sincronizado do FATE. Editar a rota à mão desliga esta opção.": "開始時・レベルアップ時・ジョブ変更時（ジョブキューを含む）に、これらのエリアでルートを作り直します。FATE のシンク後ではなく実際のジョブレベルを使います。ルートを手動で編集するとこの設定はオフになります。",
+  "Ligado: ao iniciar, sua rota é trocada pelas zonas abaixo.": "オン: 開始時にルートが下のエリアに置き換えられます。",
+  "Desligado porque você editou a rota: o FatePilot segue as zonas que você escolheu.": "ルートを編集したためオフにしました。FatePilot は選んだエリアに従います。",
   "A classe mudou para uma classe sem combate. Troque para uma classe de combate e inicie de novo.": "戦闘職以外に変更されました。戦闘職に切り替えてから再開してください。",
   "Classe trocada; esperando para retomar o controle.": "ジョブを変更しました。操作の再取得を待っています。",
   "Classe trocada; controle retomado na nova classe.": "ジョブを変更しました。新しいジョブで操作を再取得しました。",

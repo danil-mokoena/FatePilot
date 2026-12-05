@@ -1,4 +1,7 @@
 {
+  "Ao iniciar, ao subir de nível e ao trocar de classe (inclusive pela fila de classes), a rota é refeita com estas zonas. Usa o nível real da classe, não o nível sincronizado do FATE. Editar a rota à mão desliga esta opção.": "On start, on level up and on job change (including the job queue), the route is rebuilt with these zones. Uses the job's real level, not the FATE's synced level. Editing the route by hand turns this off.",
+  "Ligado: ao iniciar, sua rota é trocada pelas zonas abaixo.": "On: when you start, your route is replaced by the zones below.",
+  "Desligado porque você editou a rota: o FatePilot segue as zonas que você escolheu.": "Turned off because you edited the route: FatePilot follows the zones you chose.",
   "A classe mudou para uma classe sem combate. Troque para uma classe de combate e inicie de novo.": "The job changed to a non-combat job. Switch to a combat job and start again.",
   "Classe trocada; esperando para retomar o controle.": "Job changed; waiting to take control again.",
   "Classe trocada; controle retomado na nova classe.": "Job changed; control taken again on the new job.",

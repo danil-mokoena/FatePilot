@@ -1,4 +1,7 @@
 {
+  "Ao iniciar, ao subir de nível e ao trocar de classe (inclusive pela fila de classes), a rota é refeita com estas zonas. Usa o nível real da classe, não o nível sincronizado do FATE. Editar a rota à mão desliga esta opção.": "Beim Start, bei Stufenaufstieg und beim Klassenwechsel (auch über die Klassen-Warteschlange) wird die Route mit diesen Zonen neu erstellt. Nutzt die echte Klassenstufe, nicht die synchronisierte FATE-Stufe. Wenn du die Route von Hand bearbeitest, wird dies ausgeschaltet.",
+  "Ligado: ao iniciar, sua rota é trocada pelas zonas abaixo.": "An: Beim Start wird deine Route durch die Zonen unten ersetzt.",
+  "Desligado porque você editou a rota: o FatePilot segue as zonas que você escolheu.": "Ausgeschaltet, weil du die Route bearbeitet hast: FatePilot folgt den Zonen, die du gewählt hast.",
   "A classe mudou para uma classe sem combate. Troque para uma classe de combate e inicie de novo.": "Die Klasse wurde zu einer Klasse ohne Kampf gewechselt. Wechsle zu einer Kampfklasse und starte neu.",
   "Classe trocada; esperando para retomar o controle.": "Klasse gewechselt; warte auf die Übernahme der Steuerung.",
   "Classe trocada; controle retomado na nova classe.": "Klasse gewechselt; Steuerung für die neue Klasse übernommen.",

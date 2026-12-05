@@ -1,4 +1,7 @@
 {
+  "Ao iniciar, ao subir de nível e ao trocar de classe (inclusive pela fila de classes), a rota é refeita com estas zonas. Usa o nível real da classe, não o nível sincronizado do FATE. Editar a rota à mão desliga esta opção.": "Al iniciar, al subir de nivel y al cambiar de clase (también por la cola de clases), la ruta se rehace con estas zonas. Usa el nivel real de la clase, no el nivel sincronizado del FATE. Editar la ruta a mano desactiva esta opción.",
+  "Ligado: ao iniciar, sua rota é trocada pelas zonas abaixo.": "Activado: al iniciar, tu ruta se cambia por las zonas de abajo.",
+  "Desligado porque você editou a rota: o FatePilot segue as zonas que você escolheu.": "Desactivado porque editaste la ruta: FatePilot sigue las zonas que elegiste.",
   "A classe mudou para uma classe sem combate. Troque para uma classe de combate e inicie de novo.": "La clase cambió a una sin combate. Cambia a una clase de combate y vuelve a empezar.",
   "Classe trocada; esperando para retomar o controle.": "Clase cambiada; esperando para retomar el control.",
   "Classe trocada; controle retomado na nova classe.": "Clase cambiada; control retomado con la nueva clase.",
