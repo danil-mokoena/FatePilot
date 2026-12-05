@@ -5,7 +5,13 @@
 
 FatePilot is an independent Dalamud plugin that coordinates FATE sessions across selected zones and instances. Set a route, choose a return goal, manage teleport costs and follow the session from a compact, multilingual dashboard.
 
-**Version:** 1.6.2 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+**Version:** 1.6.3 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+
+### Fixed in 1.6.3
+
+- **Your hand-built route is no longer replaced at Start.** With "Update the route by itself when the level or job changes" on, Start rebuilt the route from your level and ignored the zones you picked. Now any manual change to the route (adding, removing or reordering a zone, or choosing another aetheryte) turns that option off, and the Route page says so. While it is on, the page warns that your route will be replaced by the zones listed.
+
+183 local tests pass, with zero build warnings/errors.
 
 ### Fixed in 1.6.2
 
