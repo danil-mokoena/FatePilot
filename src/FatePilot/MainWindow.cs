@@ -267,17 +267,17 @@ internal sealed partial class MainWindow(Configuration config, Runner runner, Ga
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, CardWidth() - buttons));
             var buttonsStart = ImGui.GetCursorScreenPos().X;
             ImGui.BeginDisabled(i == 0);
-            if (ImGuiComponents.IconButton(FontAwesomeIcon.ChevronUp)) { (config.Options.Route[i], config.Options.Route[i - 1]) = (config.Options.Route[i - 1], d); SaveSettings(); }
+            if (ImGuiComponents.IconButton(FontAwesomeIcon.ChevronUp)) { (config.Options.Route[i], config.Options.Route[i - 1]) = (config.Options.Route[i - 1], d); RouteEditedByHand(); SaveSettings(); }
             ImGui.EndDisabled();
             ImGui.SameLine();
             ImGui.BeginDisabled(i == config.Options.Route.Count - 1);
-            if (ImGuiComponents.IconButton(FontAwesomeIcon.ChevronDown)) { (config.Options.Route[i], config.Options.Route[i + 1]) = (config.Options.Route[i + 1], d); SaveSettings(); }
+            if (ImGuiComponents.IconButton(FontAwesomeIcon.ChevronDown)) { (config.Options.Route[i], config.Options.Route[i + 1]) = (config.Options.Route[i + 1], d); RouteEditedByHand(); SaveSettings(); }
             ImGui.EndDisabled();
             ImGui.SameLine();
             var removed = ImGuiComponents.IconButton(FontAwesomeIcon.TrashAlt);
             routeButtonsWidth = ImGui.GetItemRectMax().X - buttonsStart;
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(L.T("Remover da rota"));
-            if (removed) { config.Options.Route.RemoveAt(i); SaveSettings(); ImGui.PopID(); break; }
+            if (removed) { config.Options.Route.RemoveAt(i); RouteEditedByHand(); SaveSettings(); ImGui.PopID(); break; }
             var hubs = Destinations.Where(x => x.TerritoryId == d.TerritoryId).ToArray();
             if (hubs.Length > 1)
             {
@@ -286,7 +286,7 @@ internal sealed partial class MainWindow(Configuration config, Runner runner, Ga
                 if (ImGui.BeginCombo("###hub", d.Name))
                 {
                     foreach (var hub in hubs)
-                        if (ImGui.Selectable(hub.Name, hub.AetheryteId == d.AetheryteId)) { config.Options.Route[i] = hub; SaveSettings(); }
+                        if (ImGui.Selectable(hub.Name, hub.AetheryteId == d.AetheryteId)) { config.Options.Route[i] = hub; RouteEditedByHand(); SaveSettings(); }
                     ImGui.EndCombo();
                 }
             }
@@ -313,6 +313,7 @@ internal sealed partial class MainWindow(Configuration config, Runner runner, Ga
         {
             if (selected) config.Options.Route.RemoveAt(routeIndex);
             else if (destination != null) config.Options.Route.Add(destination);
+            RouteEditedByHand();
             SaveSettings();
         }
         var hovered = ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled);

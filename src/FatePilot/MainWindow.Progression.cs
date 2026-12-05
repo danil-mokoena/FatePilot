@@ -23,6 +23,16 @@ internal sealed partial class MainWindow
         return true;
     }
 
+    // 1.6.3: a route the player builds by hand is theirs. Editing it turns the automatic level route
+    // off, which used to replace the chosen zones at Start without a word.
+    private bool routeTakenOver;
+    private void RouteEditedByHand()
+    {
+        if (!config.Options.FollowLevelRoute) return;
+        config.Options.FollowLevelRoute = false;
+        routeTakenOver = true;
+    }
+
     private string ZoneName(uint territory) => zones.FirstOrDefault(z => z.TerritoryId == territory)?.Name ?? territory.ToString();
 
     // ---------- Route page: route for my level ----------
@@ -35,8 +45,12 @@ internal sealed partial class MainWindow
         var real = World.Job != 0 ? GameRuntime.JobLevel(World.Job) : 0;
         var level = real > 0 ? real : World.Level;
         var follow = config.Options.FollowLevelRoute;
-        if (ImGui.Checkbox(L.T("Atualizar a rota sozinho quando o nível ou a classe mudar"), ref follow)) { config.Options.FollowLevelRoute = follow; SaveSettings(); }
-        Help(L.T("Ao iniciar, ao subir de nível e ao trocar de classe (inclusive pela fila de classes), a rota é refeita com estas zonas. Usa o nível real da classe, não o nível sincronizado do FATE."));
+        if (ImGui.Checkbox(L.T("Atualizar a rota sozinho quando o nível ou a classe mudar"), ref follow)) { config.Options.FollowLevelRoute = follow; routeTakenOver = false; SaveSettings(); }
+        Help(L.T("Ao iniciar, ao subir de nível e ao trocar de classe (inclusive pela fila de classes), a rota é refeita com estas zonas. Usa o nível real da classe, não o nível sincronizado do FATE. Editar a rota à mão desliga esta opção."));
+        if (config.Options.FollowLevelRoute)
+            ImGui.TextColored(Gold, L.T("Ligado: ao iniciar, sua rota é trocada pelas zonas abaixo."));
+        else if (routeTakenOver)
+            ImGui.TextDisabled(L.T("Desligado porque você editou a rota: o FatePilot segue as zonas que você escolheu."));
         ImGui.Spacing();
         var (min, max) = FateLevelCatalog.Band(level, config.Options.LevelAbovePlayer);
         GameIcon(JobIcon(World.Job), 26); ImGui.SameLine(); ImGui.AlignTextToFramePadding();
