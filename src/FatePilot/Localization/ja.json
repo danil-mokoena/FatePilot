@@ -1,4 +1,8 @@
 {
+  "Cada cristal pede {0} FATEs com nota máxima (ouro) em {1} das 6 zonas de Dawntrail. Marque só as zonas que ainda faltam no seu cristal (Martial Memories).": "各クリスタルは黄金のレガシーの6エリアのうち{1}エリアで最高評価（金）の FATE を{0}回求めます。クリスタルでまだ残っているエリアだけにチェックしてください（Martial Memories）。",
+  "O FatePilot conta FATEs concluídos, mas não consegue ler a nota. Se algum não sair ouro, aumente a cota da zona na página Rota.": "FatePilot は達成した FATE を数えますが、評価は読み取れません。金にならなかった場合は、ルートページでそのエリアの目標を増やしてください。",
+  "Marque pelo menos uma zona.": "少なくとも1エリアにチェックしてください。",
+  "Um cristal pede no máximo {0} zonas.": "クリスタルが求めるのは最大{0}エリアです。",
   "Phantom · cristal (Dawntrail)": "Phantom · クリスタル (黄金のレガシー)",
   "Cada cristal pede {0} FATEs em {1} das 6 zonas de Dawntrail. Marque as zonas que o seu cristal pede.": "各クリスタルは黄金のレガシーの6エリアのうち{1}エリアで FATE を{0}回求めます。クリスタルが指定するエリアにチェックしてください。",
   "Marcadas: {0} de {1}.": "チェック済み: {0} / {1}。",

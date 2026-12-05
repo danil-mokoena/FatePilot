@@ -1,4 +1,8 @@
 {
+  "Cada cristal pede {0} FATEs com nota máxima (ouro) em {1} das 6 zonas de Dawntrail. Marque só as zonas que ainda faltam no seu cristal (Martial Memories).": "Each crystal asks for {0} FATEs with the highest rating (gold) in {1} of the 6 Dawntrail zones. Tick only the zones your crystal still needs (Martial Memories).",
+  "O FatePilot conta FATEs concluídos, mas não consegue ler a nota. Se algum não sair ouro, aumente a cota da zona na página Rota.": "FatePilot counts completed FATEs but cannot read the rating. If one does not end in gold, raise that zone's quota on the Route page.",
+  "Marque pelo menos uma zona.": "Tick at least one zone.",
+  "Um cristal pede no máximo {0} zonas.": "A crystal asks for at most {0} zones.",
   "Phantom · cristal (Dawntrail)": "Phantom · crystal (Dawntrail)",
   "Cada cristal pede {0} FATEs em {1} das 6 zonas de Dawntrail. Marque as zonas que o seu cristal pede.": "Each crystal asks for {0} FATEs in {1} of the 6 Dawntrail zones. Tick the zones your crystal asks for.",
   "Marcadas: {0} de {1}.": "Ticked: {0} of {1}.",

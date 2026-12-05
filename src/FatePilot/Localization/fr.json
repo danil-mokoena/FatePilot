@@ -1,4 +1,8 @@
 {
+  "Cada cristal pede {0} FATEs com nota máxima (ouro) em {1} das 6 zonas de Dawntrail. Marque só as zonas que ainda faltam no seu cristal (Martial Memories).": "Chaque cristal demande {0} ALÉA avec la meilleure évaluation (or) dans {1} des 6 zones de Dawntrail. Coche seulement les zones qui manquent encore à ton cristal (Martial Memories).",
+  "O FatePilot conta FATEs concluídos, mas não consegue ler a nota. Se algum não sair ouro, aumente a cota da zona na página Rota.": "FatePilot compte les ALÉA terminés mais ne peut pas lire l'évaluation. Si l'un d'eux n'est pas en or, augmente le quota de la zone sur la page Itinéraire.",
+  "Marque pelo menos uma zona.": "Coche au moins une zone.",
+  "Um cristal pede no máximo {0} zonas.": "Un cristal demande au plus {0} zones.",
   "Phantom · cristal (Dawntrail)": "Phantom · cristal (Dawntrail)",
   "Cada cristal pede {0} FATEs em {1} das 6 zonas de Dawntrail. Marque as zonas que o seu cristal pede.": "Chaque cristal demande {0} ALÉA dans {1} des 6 zones de Dawntrail. Coche les zones demandées par ton cristal.",
   "Marcadas: {0} de {1}.": "Cochées : {0} sur {1}.",
