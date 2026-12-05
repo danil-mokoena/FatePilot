@@ -140,6 +140,53 @@ Test("1.5.2 an item on the ground nearby is picked up before fighting a monster 
     r.Tick(w with{Enemies=[new EnemyInfo(90,1,new(3,0,0),1,true)]},10);
     Assert(rt.LastTarget==90 && rt.CombatEnabled, "What attacks us still comes first");
 });
+Test("1.7 a zone's FATE quota moves the session on, and it can end once every quota is met", () =>
+{
+    var o=Options(); o.ReturnAfterFates=0; o.Route=[zone1,zone2]; o.FateQuota=new(){[1000]=1,[1001]=1}; o.StopWhenQuotasDone=true;
+    var (r,rt)=Started(world,o);
+    var inside=Engage(r);
+    r.Tick(inside with{Fates=[fate with{State=EventState.Ended,Progress=100}]},7);
+    Assert(r.Completed==1 && r.ZoneFates[1000]==1, r.Status);
+    r.Tick(world with{Fates=[]},8);
+    Assert(rt.Teleports.LastOrDefault()==zone2 && r.State==RunState.Teleporting, "Quota met: on to the next zone. "+r.Status);
+    var f2=fate with{TerritoryId=1001};
+    var z2=world with{Territory=1001,Fates=[f2]};
+    r.Tick(z2 with{Loading=true},9); r.Tick(z2,10);
+    r.Tick(z2,11); r.Tick(z2,12);
+    var in2=z2 with{Position=f2.Position,CurrentFate=1,Synced=true};
+    r.Tick(in2,13); r.Tick(in2,14); r.Tick(in2,15);
+    in2=in2 with{InCombat=true,Enemies=[new(99,1,new(101,0,0),1,false)]};
+    r.Tick(in2,16);
+    r.Tick(in2 with{Fates=[f2 with{State=EventState.Ended,Progress=100}]},17);
+    Assert(r.ZoneFates[1001]==1, r.Status);
+    r.Tick(z2 with{Fates=[]},18);
+    Assert(r.State==RunState.Finished && rt.Teleports.Count==1, "Every quota met: the session ends. "+r.Status);
+    var bad=Options(); bad.StopWhenQuotasDone=true; bad.Route=[zone1]; Throws(bad.Validate);
+    bad.FateQuota=new(){[1000]=1000}; Throws(bad.Validate);
+});
+Test("1.7 phantom crystal: 5 FATEs in each ticked Dawntrail zone, others ignored", () =>
+{
+    var q=RelicCatalog.CrystalQuota([1187,1188,1188,1190,1191,1192,134]);
+    Assert(q.Count==5 && q.Values.All(v=>v==5) && !q.ContainsKey(134) && !q.ContainsKey(1189), "Quota per ticked zone");
+});
+Test("1.7 relic item goals: a zone is left once its item is in the bag, and the session ends when all are", () =>
+{
+    var step=RelicCatalog.Steps.First(s=>s.Id=="phantom-demiatma");
+    var goals=RelicCatalog.Goals(step, id => id==47744 ? 3 : id==47745 ? 1 : 0);
+    Assert(goals.Count==5 && goals.All(g=>g.Needed==3) && goals.All(g=>g.ItemId!=47744), "Only what is missing");
+    Assert(RelicCatalog.Steps.First(s=>s.Id=="zodiac-atma").Items.Count==12);
+    var o=Options(); o.ReturnAfterFates=0; o.Route=[zone1,zone2]; o.StopWhenQuotasDone=true;
+    o.ItemGoals=[new ZoneItemGoal{Territory=1000,ItemId=7858,Needed=1}, new ZoneItemGoal{Territory=1001,ItemId=7853,Needed=1}];
+    var (r,rt)=Started(world with{Fates=[]},o);
+    r.Tick(world with{Fates=[],ItemCounts=new Dictionary<uint,int>{[7858]=1}},1);
+    Assert(rt.Teleports.LastOrDefault()==zone2, "Atma of zone A in the bag: on to zone B. "+r.Status);
+    var z2=world with{Territory=1001,Fates=[]};
+    r.Tick(z2 with{Loading=true},2); r.Tick(z2 with{ItemCounts=new Dictionary<uint,int>{[7858]=1}},3);
+    r.Tick(z2 with{ItemCounts=new Dictionary<uint,int>{[7858]=1}},4);
+    Assert(r.IsRunning && r.State!=RunState.Teleporting, "Zone B's item is still missing: stays. "+r.Status);
+    r.Tick(z2 with{ItemCounts=new Dictionary<uint,int>{[7858]=1,[7853]=1}},5);
+    Assert(r.State==RunState.Finished, r.Status);
+});
 RunOptions GardenOptions() { var o=Options(); o.ReturnAfterFates=0; o.Route=[zone1]; o.GardenCare=true; o.GardenMarginMinutes=30; return o; }
 var gardenDue=new GardenLink(1,600,2,"8 beds · 2 ready",false,"Idle.");
 Test("1.6 the garden is due only inside the margin and only with a compatible GardenPilot", () =>
