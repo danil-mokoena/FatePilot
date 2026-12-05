@@ -73,6 +73,8 @@ public static class ProfileCode
         o.ExcludedFates = (o.ExcludedFates ?? []).Distinct().Take(MaxListEntries).ToList();
         o.PriorityFates = (o.PriorityFates ?? []).Distinct().Take(MaxListEntries).ToList();
         o.JobQueue = []; o.UseJobQueue = false;
+        o.FateQuota = (o.FateQuota ?? []).Where(q => o.Route.Any(d => d.TerritoryId == q.Key)).ToDictionary(q => q.Key, q => Math.Clamp(q.Value, 0, 999));
+        o.ItemGoals = (o.ItemGoals ?? []).Where(g => g != null && o.Route.Any(d => d.TerritoryId == g.Territory)).Take(30).ToList();
         o.PurchaseQueue = (o.PurchaseQueue ?? []).Where(x => x != null).Take(50).ToList();
         foreach (var order in o.PurchaseQueue) { order.Name = CleanName(order.Name ?? "", 80); order.Bought = 0; }
     }

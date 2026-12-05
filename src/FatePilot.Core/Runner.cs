@@ -85,6 +85,7 @@ public sealed partial class Runner(IRuntime runtime)
             seenFates.Clear(); lastAppearance.Clear(); lastHistoryTick = zoneSince = now; idleMoved = false;
             retriesUsed = 0; retryReason = null;
             retakes.Clear();
+            zoneFates.Clear();
             chainId = 0; reviving = teleportShortcut = false;
             Enter(RunState.Selecting, L.T("Procurando FATEs elegíveis."), now);
         }
@@ -266,6 +267,7 @@ public sealed partial class Runner(IRuntime runtime)
                 return;
             }
         }
+        if (TryQuota(w, now)) return;
         if (TryGarden(w, now)) return;
         if (TryRestock(w, now)) return;
         if (TryRepair(w, now)) return;
@@ -273,7 +275,7 @@ public sealed partial class Runner(IRuntime runtime)
         if (TryEatFood(w, now)) return;
         // Zone time budget: move on to the next route zone after N minutes, between FATEs.
         if (options.MinutesPerZone > 0 && now - zoneSince >= options.MinutesPerZone * 60 &&
-            Selection.NextZone(options.Route, w.Territory) is { } budgetZone)
+            NextRouteZone(w.Territory) is { } budgetZone)
         {
             runtime.Log(L.T("{0} min nesta zona; seguindo para {1}.", options.MinutesPerZone, budgetZone.Name));
             nextInstance = 0;
@@ -282,7 +284,7 @@ public sealed partial class Runner(IRuntime runtime)
         }
         if (options.Route.Count > 0 && options.Route.All(d => d.TerritoryId != w.Territory))
         {
-            Teleport(options.Route[0], w, now);
+            Teleport(FirstRouteZone()!, w, now);
             return;
         }
         if (TrySummonCompanion(w, now)) return;
@@ -310,7 +312,7 @@ public sealed partial class Runner(IRuntime runtime)
             }
             runtime.Log(L.T("Troca de instância exige adicionar o aetheryte desta zona à rota."));
         }
-        var zone = Selection.NextZone(options.Route, w.Territory);
+        var zone = NextRouteZone(w.Territory);
         if (zone != null) { nextInstance = 0; Teleport(zone, w, now); return; }
         visited.Clear();
         idleSince = now;
@@ -344,6 +346,7 @@ public sealed partial class Runner(IRuntime runtime)
             if (participated && current != null && (current.State == EventState.Ended || (current.Progress >= 100 && current.State != EventState.Failed)))
             {
                 Completed++;
+                zoneFates[expectedTerritory] = zoneFates.GetValueOrDefault(expectedTerritory) + 1;
                 History.For(expectedTerritory).Fates++;
                 runtime.Log(L.T("FATE concluído observado: {0}. Total: {1}.", Selected?.Name, Completed));
             }

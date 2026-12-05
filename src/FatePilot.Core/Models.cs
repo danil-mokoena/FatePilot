@@ -123,8 +123,23 @@ public sealed class RunOptions
     public bool GardenFreeCompanyHouse { get; set; }
     public GardenAfter GardenAfter { get; set; } = GardenAfter.SameZone;
 
+    // 1.7: FATEs to complete in each route zone this session (territory → count; missing or 0 = no limit).
+    // A zone that met its quota is left for the next one; optionally the session ends once all are met.
+    public Dictionary<uint, int> FateQuota { get; set; } = [];
+    public bool StopWhenQuotasDone { get; set; }
+    // 1.7: item goals per route zone (relic items): the zone is done once the bag holds enough.
+    public List<ZoneItemGoal> ItemGoals { get; set; } = [];
+
     public void Validate()
     {
+        FateQuota ??= [];
+        ItemGoals ??= [];
+        if (ItemGoals.Any(g => g == null || g.ItemId == 0 || g.Needed is < 1 or > 999))
+            throw new InvalidOperationException(L.T("As metas de itens por zona contêm valores inválidos."));
+        if (FateQuota.Values.Any(q => q is < 0 or > 999))
+            throw new InvalidOperationException(L.T("A cota de FATEs por zona deve ficar entre 0 e 999."));
+        if (StopWhenQuotasDone && !Route.Any(d => FateQuota.GetValueOrDefault(d.TerritoryId) > 0 || ItemGoals.Any(g => g.Territory == d.TerritoryId)))
+            throw new InvalidOperationException(L.T("Para encerrar ao cumprir as cotas, defina a cota de pelo menos uma zona da rota."));
         if (GardenMarginMinutes is < 0 or > 720)
             throw new InvalidOperationException(L.T("A margem do jardim deve ficar entre 0 e 720 minutos."));
         if (GardenCare && Route.Count == 0)
