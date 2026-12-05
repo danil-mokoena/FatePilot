@@ -5,13 +5,19 @@
 
 FatePilot is an independent Dalamud plugin that coordinates FATE sessions across selected zones and instances. Set a route, choose a return goal, manage teleport costs and follow the session from a compact, multilingual dashboard.
 
-**Version:** 1.7.0 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+**Version:** 1.7.1 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+
+### Fixed in 1.7.1
+
+- **Phantom crystal route for the zones still missing.** 1.7.0 required exactly 5 zones ticked, which would redo zones the crystal already counts. Now you tick only the zones still missing (1 to 5). The card also says that only gold-rated FATEs count and that FatePilot cannot read the rating.
+
+186 local tests pass, with zero build warnings/errors. Untested in game.
 
 ### New in 1.7.0
 
 - **FATE quota per zone.** Each zone of the route can have a number of FATEs to complete ("5 FATEs in each Dawntrail zone" for a quest). Once a zone meets it, FatePilot skips it and moves to the next one; optionally the session ends when every quota is met. Only FATEs completed successfully in the session count; the route card shows the progress.
 - **Relics page.** Relic steps whose items drop from FATEs of one zone each — the Zodiac Atmas (12 zones of A Realm Reborn, 1 each, with a Zenith weapon) and the Phantom Demiatmas (6 Dawntrail zones, 3 each, with Arcane Artistry active). It shows what your bags hold against what each step needs, and "Build route for what is missing" sets the route to those zones with an item goal each: a zone is left once its items are in the bag, and the session ends when all are. Item and zone ids were checked against the game data; quest requirements are not checked by FatePilot.
-- **Phantom crystal step.** Each crystal asks for 5 FATEs in 5 of the 6 Dawntrail zones. The game does not expose which ones, so you tick them on the Relics page and "Build the crystal route" sets the route to those zones with a quota of 5 FATEs each, ending the session when all are met.
+- **Phantom crystal step.** Each crystal (Martial Memories) asks for 5 gold-rated FATEs in 5 of the 6 Dawntrail zones. The game does not expose which ones, so you tick the zones still missing on the Relics page and "Build the crystal route" sets the route to them with a quota of 5 FATEs each, ending the session when all are met. FatePilot cannot read the FATE rating: if one ends below gold, raise that zone's quota on the Route page. The crystal's "Slay a ..." targets are not hunted.
 
 186 local tests pass, with zero build warnings/errors. Untested in game.
 
