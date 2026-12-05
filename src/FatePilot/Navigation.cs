@@ -37,6 +37,16 @@ internal sealed class Navigation
         return null;
     }
 
+    // 1.8: ground near a spot known only by its map X/Z: closest height first, then any height.
+    public Vector3? Ground(Vector3 near)
+    {
+        if (!Ready) return null;
+        var query = pi.GetIpcSubscriber<Vector3, float, float, Vector3?>(IntegrationIds.NavigationQueryMeshNearestPointReachable);
+        foreach (var (horizontal, vertical) in new (float, float)[] { (10, 50), (25, 200), (40, 1000) })
+            if (query.InvokeFunc(near, horizontal, vertical) is { } point) return point;
+        return null;
+    }
+
     public void Update()
     {
         if (pending is not { IsCompleted: true } task) return;

@@ -76,17 +76,33 @@ internal sealed partial class MainWindow
         EndCard();
     }
 
-    // Phantom crystal: the player ticks the 5 Dawntrail zones the crystal names; 5 FATEs in each.
+    // 1.8: Phantom crystal (quest "Final Phantasm"). Read from the game when the quest is active:
+    // zones still open are ticked for you, with the FATE and monster progress of each. Otherwise the
+    // player ticks the zones by hand and FatePilot counts the FATEs of the session (5 per zone).
     private readonly HashSet<uint> crystalZones = [];
+    private bool crystalPrefilled;
 
     private void DrawPhantomCrystal()
     {
         BeginCard("relicCrystal");
         CardTitle(FontAwesomeIcon.Gem, L.T("Phantom · cristal (Dawntrail)"));
-        ImGui.TextWrapped(L.T("Cada cristal pede {0} FATEs com nota máxima (ouro) em {1} das 6 zonas de Dawntrail. Marque só as zonas que ainda faltam no seu cristal (Martial Memories).", RelicCatalog.PhantomCrystalFates, RelicCatalog.PhantomCrystalZoneCount));
-        ImGui.TextDisabled(L.T("O FatePilot conta FATEs concluídos, mas não consegue ler a nota. Se algum não sair ouro, aumente a cota da zona na página Rota."));
+        var read = GameRuntime.ReadCrystal();
+        var live = read is { QuestActive: true };
+        if (live && !crystalPrefilled)
+        {
+            crystalPrefilled = true;
+            crystalZones.Clear();
+            foreach (var zone in PhantomCrystal.Zones.Where(z => PhantomCrystal.ZoneOpen(z, read!.Raw))) crystalZones.Add(zone);
+        }
+        if (live)
+            ImGui.TextWrapped(L.T("Progresso lido do jogo (missão Final Phantasm). As zonas que ainda faltam já vêm marcadas; desmarque as que o seu cristal não pede."));
+        else
+        {
+            ImGui.TextWrapped(L.T("Cada cristal pede {0} FATEs com nota máxima (ouro) por zona de Dawntrail. Marque as zonas que ainda faltam no seu cristal (Martial Memories).", PhantomCrystal.FatesNeeded));
+            ImGui.TextColored(Gold, L.T("A missão Final Phantasm não está ativa (ou não foi possível ler o cristal): o FatePilot conta os FATEs desta sessão."));
+        }
         ImGui.Spacing();
-        foreach (var territory in RelicCatalog.PhantomCrystalZones)
+        foreach (var territory in PhantomCrystal.Zones)
         {
             var on = crystalZones.Contains(territory);
             var unlocked = Destinations.Any(d => d.TerritoryId == territory);
@@ -95,18 +111,40 @@ internal sealed partial class MainWindow
             {
                 if (on) crystalZones.Add(territory); else crystalZones.Remove(territory);
             }
+            if (!live) continue;
+            var tasks = PhantomCrystal.In(territory).ToList();
+            var fate = tasks.First(t => t.Kind == CrystalTaskKind.Fate);
+            var kills = tasks.Where(t => t.Kind == CrystalTaskKind.Kill).ToList();
+            var fates = PhantomCrystal.Progress(fate, read!.Raw);
+            var slain = kills.Count(t => PhantomCrystal.Done(t, read.Raw));
+            ImGui.SameLine(260 * ImGuiHelpers.GlobalScale);
+            Chip(L.T("FATEs {0}/{1}", fates, PhantomCrystal.FatesNeeded), fates >= PhantomCrystal.FatesNeeded ? Success : Gold);
+            ImGui.SameLine();
+            Chip(L.T("Monstros {0}/{1}", slain, kills.Count), slain >= kills.Count ? Success : Gold);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip(string.Join("\n", kills.Select(k => (PhantomCrystal.Done(k, read.Raw) ? "✓ " : "· ") + k.Name)));
         }
         ImGui.Spacing();
-        var ready = crystalZones.Count is > 0 and <= RelicCatalog.PhantomCrystalZoneCount;
-        if (crystalZones.Count == 0) ImGui.TextColored(Gold, L.T("Marque pelo menos uma zona."));
-        else if (!ready) ImGui.TextColored(Gold, L.T("Um cristal pede no máximo {0} zonas.", RelicCatalog.PhantomCrystalZoneCount));
+        var o = config.Options;
+        var hunt = o.HuntCrystalMonsters;
+        if (ImGui.Checkbox(L.T("Caçar os monstros do cristal quando não houver FATE") + "###huntCrystal", ref hunt)) { o.HuntCrystalMonsters = hunt; SaveSettings(); }
+        Help(L.T("Entre um FATE e outro, o FatePilot vai até onde cada monstro que falta costuma aparecer, reconhece o monstro pelo jogo e luta com ele. Um FATE que aparecer tem prioridade. Precisa da leitura do cristal."));
+        if (o.PhantomCrystal)
+        {
+            var use = true;
+            if (ImGui.Checkbox(L.T("A rota usa o progresso do cristal como meta") + "###useCrystal", ref use) && !use) { o.PhantomCrystal = false; SaveSettings(); }
+        }
+        if (live) ImGui.TextDisabled(L.T("Leitura do jogo: {0}", string.Join(" ", read!.Raw.Select(v => v.ToString("X4")))));
+        ImGui.Spacing();
+        var ready = crystalZones.Count > 0;
+        if (!ready) ImGui.TextColored(Gold, L.T("Marque pelo menos uma zona."));
         ImGui.BeginDisabled(runner.IsRunning || !ready);
         PushPrimaryButton();
         var build = ImGuiComponents.IconButtonWithText(FontAwesomeIcon.Route, L.T("Montar rota do cristal") + "###buildCrystal");
         ImGui.PopStyleColor(4);
         ImGui.EndDisabled();
         if (runner.IsRunning && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(L.T("Pare a sessão para trocar a rota."));
-        Help(L.T("Substitui a rota pelas zonas marcadas, com cota de {0} FATEs em cada uma, e liga \"Encerrar a sessão quando todas as cotas forem cumpridas\". A contagem começa no Start.", RelicCatalog.PhantomCrystalFates));
+        Help(L.T("Substitui a rota pelas zonas marcadas e liga \"Encerrar a sessão quando todas as cotas forem cumpridas\". Com a leitura do cristal, cada zona termina quando o jogo contar os 5 FATEs (e os monstros, se a caça estiver ligada); sem ela, quando a sessão concluir 5 FATEs na zona."));
         if (build) BuildCrystalRoute();
         EndCard();
     }
@@ -115,7 +153,7 @@ internal sealed partial class MainWindow
     {
         var route = new List<Destination>();
         var locked = new List<string>();
-        foreach (var territory in RelicCatalog.PhantomCrystalZones.Where(crystalZones.Contains))
+        foreach (var territory in PhantomCrystal.Zones.Where(crystalZones.Contains))
         {
             if (Destinations.FirstOrDefault(d => d.TerritoryId == territory) is { } destination) route.Add(destination);
             else locked.Add(TerritoryName(territory));
@@ -125,6 +163,7 @@ internal sealed partial class MainWindow
         o.Route = route;
         o.ItemGoals = [];
         o.FateQuota = RelicCatalog.CrystalQuota(route.Select(d => d.TerritoryId));
+        o.PhantomCrystal = true;
         o.StopWhenQuotasDone = true;
         RouteEditedByHand();
         o.FollowLevelRoute = false;
@@ -134,7 +173,6 @@ internal sealed partial class MainWindow
             : L.T("Rota montada: {0} zonas para {1}. Sem aetheryte desbloqueado (fora da rota): {2}.", route.Count, "Phantom", string.Join(", ", locked));
         page = Page.Route;
     }
-
     private void BuildRelicRoute(RelicStep step, Func<uint, int> count)
     {
         var goals = RelicCatalog.Goals(step, count);
@@ -150,6 +188,7 @@ internal sealed partial class MainWindow
         o.Route = route;
         o.ItemGoals = goals.Where(g => route.Any(d => d.TerritoryId == g.Territory)).ToList();
         o.FateQuota = [];
+        o.PhantomCrystal = false;
         o.StopWhenQuotasDone = true;
         RouteEditedByHand();
         o.FollowLevelRoute = false;

@@ -215,7 +215,7 @@ internal sealed partial class GameRuntime : IRuntime, IDisposable
                     var victim = npc.TargetObject;
                     var attackingNpc = victim is { ObjectKind: ObjectKind.EventNpc or ObjectKind.BattleNpc } && !Attackable(victim);
                     enemies.Add(new(npc.GameObjectId, fateId, npc.Position, npc.HitboxRadius, npc.TargetObjectId == player.GameObjectId)
-                        { NameId = npc.NameId, TargetId = npc.TargetObjectId, AttackingNpc = attackingNpc });
+                        { NameId = npc.NameId, BaseId = npc.BaseId, TargetId = npc.TargetObjectId, AttackingNpc = attackingNpc });
                 }
             }
         }
@@ -264,6 +264,7 @@ internal sealed partial class GameRuntime : IRuntime, IDisposable
             ItemCounts = loading ? new Dictionary<uint, int>() : QueueItemCounts(),
             Garden = ReadGarden(), AtHousingPlot = !loading && AtHousingPlot(),
             ControlLost = session ? combat.Revoked : null,
+            Crystal = loading ? null : ReadCrystal(),
         };
     }
 
