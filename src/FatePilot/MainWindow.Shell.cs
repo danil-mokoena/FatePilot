@@ -9,7 +9,7 @@ namespace FatePilot;
 
 internal sealed partial class MainWindow
 {
-    private enum Page { Session, Route, Fates, Map, Achievements, Jobs, Inventory, Supplies, Tracker, Diagnostics, About, Settings, Integrations }
+    private enum Page { Session, Route, Fates, Map, Achievements, Jobs, Inventory, Supplies, Tracker, Diagnostics, About, Settings, Integrations, Relics }
     private Page page;
     private bool startPrompt, openStartPopup, tripPrompt;
     private static readonly Stack<(Vector2 Origin, float Width)> cards = new();
@@ -32,6 +32,7 @@ internal sealed partial class MainWindow
         NavItem(Page.Fates, FontAwesomeIcon.Flag, L.T("FATEs"));
         NavItem(Page.Map, FontAwesomeIcon.MapMarkedAlt, L.T("Mapa"));
         NavItem(Page.Achievements, FontAwesomeIcon.Trophy, L.T("Conquistas"));
+        NavItem(Page.Relics, FontAwesomeIcon.Gem, L.T("Relíquias"));
         NavSection(L.T("PERSONAGEM"));
         NavItem(Page.Jobs, FontAwesomeIcon.UserShield, L.T("Classes"));
         NavItem(Page.Inventory, FontAwesomeIcon.BoxOpen, L.T("Inventário"));
@@ -82,6 +83,7 @@ internal sealed partial class MainWindow
             case Page.Jobs: PageTitle(L.T("Classes"), L.T("Fila de classes por nível, com troca automática de gearset.")); DrawJobs(); break;
             case Page.Supplies: PageTitle(L.T("Suprimentos"), L.T("Estoque, reposição e gastos de viagem.")); DrawCosts(); break;
             case Page.Tracker: PageTitle("Faloop", L.T("Consulte os relatos do mundo atual.")); DrawTracker(); break;
+            case Page.Relics: PageTitle(L.T("Relíquias"), L.T("Etapas de relic com itens que caem de FATEs, e a rota para buscá-los.")); DrawRelics(); break;
             case Page.Integrations: PageTitle(L.T("Integrações"), L.T("Outros plugins do autor que trabalham junto com o FatePilot.")); DrawIntegrations(); break;
             case Page.Diagnostics: PageTitle(L.T("Diagnóstico"), L.T("Integrações e registro local da sessão.")); DrawDiagnostics(); break;
             case Page.About: DrawAbout(); break;

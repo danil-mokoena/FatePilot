@@ -302,7 +302,8 @@ internal sealed partial class GameRuntime : IRuntime, IDisposable
         var counts = new Dictionary<uint, int>();
         var inventory = InventoryManager.Instance();
         if (inventory == null) return counts;
-        foreach (var id in upkeepOptions.PurchaseQueue.Select(o => o.ItemId).Distinct())
+        // 1.7: also the items of the route's item goals (relic items).
+        foreach (var id in upkeepOptions.PurchaseQueue.Select(o => o.ItemId).Concat(upkeepOptions.ItemGoals.Select(g => g.ItemId)).Distinct())
             counts[id] = inventory->GetInventoryItemCount(id, false, false, false) + inventory->GetInventoryItemCount(id, true, false, false);
         return counts;
     }

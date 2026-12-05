@@ -291,10 +291,42 @@ internal sealed partial class MainWindow(Configuration config, Runner runner, Ga
                 }
             }
             else IconText(AetheryteIcon, d.Name);
+            // 1.7: FATEs to complete in this zone before moving on (0 = no limit).
+            var quota = config.Options.FateQuota.GetValueOrDefault(d.TerritoryId);
+            ImGui.SetNextItemWidth(110 * ImGuiHelpers.GlobalScale);
+            if (ImGui.InputInt(L.T("FATEs nesta zona") + "###quota", ref quota, 1, 5))
+            {
+                quota = Math.Clamp(quota, 0, 999);
+                if (quota == 0) config.Options.FateQuota.Remove(d.TerritoryId); else config.Options.FateQuota[d.TerritoryId] = quota;
+                RouteEditedByHand(); SaveSettings();
+            }
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(L.T("Quantos FATEs concluir nesta zona antes de seguir para a próxima. 0 = sem limite."));
+            if (quota > 0)
+            {
+                var done = runner.ZoneFates.GetValueOrDefault(d.TerritoryId);
+                ImGui.SameLine();
+                if (runner.IsRunning || done > 0) Chip(L.T("{0}/{1} feitos", Math.Min(done, quota), quota), done >= quota ? Success : Gold);
+                else ImGui.TextDisabled(L.T("cota de {0}", quota));
+            }
+            // 1.7: item goals of this zone (relic items), with what the bag holds now.
+            foreach (var goal in config.Options.ItemGoals.Where(g => g.Territory == d.TerritoryId))
+            {
+                var have = EventInteraction.ItemCount(goal.ItemId);
+                GameIcon(ItemIcon(goal.ItemId), 18); ImGui.SameLine(); ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted(ItemName(goal.ItemId)); ImGui.SameLine();
+                Chip($"{Math.Min(have, goal.Needed)}/{goal.Needed}", have >= goal.Needed ? Success : Gold);
+            }
             ImGui.PopID();
         }
         if (config.Options.Route.Count == 0) ImGui.TextWrapped(L.T("Rota vazia: apenas a zona atual, sem troca de instância."));
         else ImGui.TextDisabled(L.T("A rota se repete até atingir a meta ou parar a sessão."));
+        if (config.Options.Route.Any(d => config.Options.FateQuota.GetValueOrDefault(d.TerritoryId) > 0 || config.Options.ItemGoals.Any(g => g.Territory == d.TerritoryId)))
+        {
+            var stopAtQuota = config.Options.StopWhenQuotasDone;
+            if (ImGui.Checkbox(L.T("Encerrar a sessão quando todas as cotas forem cumpridas"), ref stopAtQuota)) { config.Options.StopWhenQuotasDone = stopAtQuota; SaveSettings(); }
+            Help(L.T("Zonas com a cota cumprida são puladas. Zonas sem cota seguem sem limite. Só contam FATEs concluídos com sucesso nesta sessão."));
+        }
+        else if (config.Options.StopWhenQuotasDone) { config.Options.StopWhenQuotasDone = false; SaveSettings(); }
         ImGui.Spacing();
     }
 
