@@ -5,7 +5,14 @@
 
 FatePilot is an independent Dalamud plugin that coordinates FATE sessions across selected zones and instances. Set a route, choose a return goal, manage teleport costs and follow the session from a compact, multilingual dashboard.
 
-**Version:** 1.8.0 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+**Version:** 1.8.1 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+
+### New in 1.8.1
+
+- **Crystal monsters with a FATE up.** A missing crystal monster in sight (up to 50 yalms) is now slain before heading to the FATE, and a new choice, **Monsters first (even with a FATE up)**, clears the zone's missing monsters before its FATEs. **FATEs first** stays the default.
+- **Why the crystal can't be read.** Instead of a generic notice, the Relics page now says whether Final Phantasm is not accepted, already complete, or accepted but with the crystal's progress not loaded yet (open Martial Memories once or change zone), and lists the quests whose progress the game has loaded.
+
+190 local tests pass, with zero build warnings/errors. Untested in game.
 
 ### New in 1.8.0
 
