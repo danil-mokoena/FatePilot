@@ -133,10 +133,22 @@ internal sealed partial class MainWindow
         if (hunt)
         {
             ImGui.Indent();
-            var first = o.HuntOrder == CrystalHuntOrder.MonstersFirst;
-            if (ImGui.RadioButton(L.T("FATEs primeiro (caça entre um FATE e outro)") + "###huntFates", !first)) { o.HuntOrder = CrystalHuntOrder.FatesFirst; SaveSettings(); }
-            if (ImGui.RadioButton(L.T("Monstros primeiro (mesmo com FATE ativo)") + "###huntMobs", first)) { o.HuntOrder = CrystalHuntOrder.MonstersFirst; SaveSettings(); }
+            if (ImGui.RadioButton(L.T("FATEs primeiro (caça entre um FATE e outro)") + "###huntFates", o.HuntOrder == CrystalHuntOrder.FatesFirst)) { o.HuntOrder = CrystalHuntOrder.FatesFirst; SaveSettings(); }
+            if (ImGui.RadioButton(L.T("Monstros primeiro (mesmo com FATE ativo)") + "###huntMobs", o.HuntOrder == CrystalHuntOrder.MonstersFirst)) { o.HuntOrder = CrystalHuntOrder.MonstersFirst; SaveSettings(); }
             Help(L.T("Com os monstros primeiro, o FatePilot termina os monstros que faltam na zona antes de fazer os FATEs dela. Um monstro que não aparece perto do ponto conhecido fica para depois (5 minutos) e os FATEs seguem."));
+            if (ImGui.RadioButton(L.T("Só os monstros (sem FATEs)") + "###huntOnly", o.HuntOrder == CrystalHuntOrder.MonstersOnly)) { o.HuntOrder = CrystalHuntOrder.MonstersOnly; SaveSettings(); }
+            Help(L.T("Não faz FATEs. Ao iniciar, o FatePilot monta sozinho a rota com as zonas de Dawntrail onde ainda falta algum monstro (a rota da página Rota não é usada), caça os que faltam em cada zona, segue para a próxima e encerra a sessão quando todos forem abatidos."));
+            if (o.HuntOrder == CrystalHuntOrder.MonstersOnly)
+            {
+                if (!live) ImGui.TextColored(Gold, L.T("Sem a leitura do cristal, a caça só de monstros não começa."));
+                else
+                {
+                    var hunt2 = PhantomCrystal.HuntRoute(read!.Raw, Destinations);
+                    ImGui.TextDisabled(hunt2.Count == 0
+                        ? L.T("Nenhum monstro falta nas zonas com aetheryte desbloqueado.")
+                        : L.T("Ao iniciar: {0}.", string.Join(" → ", hunt2.Select(d => TerritoryName(d.TerritoryId)))));
+                }
+            }
             ImGui.Unindent();
         }
         if (o.PhantomCrystal)

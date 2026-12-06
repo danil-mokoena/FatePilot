@@ -147,7 +147,15 @@ public sealed class Plugin : IDalamudPlugin
                         if (startConfirmation.Confirm(runner.IsRunning))
                         {
                             FollowLevelRoute(world, true);
-                            runner.Start(config.Options.FollowLevelRoute ? Clone(config.Options) : request.Options!, world, now);
+                            var options = config.Options.FollowLevelRoute ? Clone(config.Options) : request.Options!;
+                            // 1.8.2: "monsters only" goes through the crystal's zones with a monster missing.
+                            if (options.HuntCrystalMonsters && options.HuntOrder == CrystalHuntOrder.MonstersOnly)
+                            {
+                                options.FollowLevelRoute = false;
+                                options.Route = world.Crystal is { QuestActive: true } read
+                                    ? PhantomCrystal.HuntRoute(read.Raw, window.Destinations) : [];
+                            }
+                            runner.Start(options, world, now);
                         }
                         break;
                     case "confirm-trip":
