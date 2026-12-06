@@ -217,6 +217,37 @@ Test("1.8 a FATE that shows up ends the hunt; no crystal reading means no hunt",
     r2.Tick(w with{Crystal=null},1);
     Assert(r2.State!=RunState.Hunting, "Unreadable crystal: plain FATE waiting. "+r2.Status);
 });
+Test("1.8.1 crystal monsters with a FATE up: taken in passing when in sight, or first when chosen", () =>
+{
+    var urq=new Destination(1187,200,"Urqopacha");
+    var o=Options(); o.ReturnAfterFates=0; o.Route=[urq]; o.PhantomCrystal=true; o.HuntCrystalMonsters=true;
+    var up=fate with{TerritoryId=1187};
+    var w=world with{Territory=1187,Fates=[up],Crystal=new CrystalState([0,0,0,0,0,0,0],true)};
+    var (r,_)=Started(w,o);
+    r.Tick(w,1);
+    Assert(r.State!=RunState.Hunting && r.Selected!=null, "FATEs first, nothing in sight: the FATE. "+r.Status);
+    var near=new EnemyInfo(555,0,w.Position+new Vector3(20,0,0),1,false){BaseId=17475};
+    var (r2,rt2)=Started(w with{Enemies=[near]},o);
+    r2.Tick(w with{Enemies=[near]},1);
+    Assert(r2.State==RunState.Hunting && r2.HuntTarget?.Counter==40, "Missing monster in sight: taken first. "+r2.Status);
+    r2.Tick(w with{Enemies=[near]},7);
+    Assert(r2.State==RunState.Hunting && rt2.LastTarget==555, "The FATE doesn't interrupt it. "+r2.Status);
+    r2.Tick(w,8);
+    Assert(r2.State!=RunState.Hunting, "Out of sight: back to the FATE, no search. "+r2.Status);
+    var far=near with{Position=w.Position+new Vector3(200,0,0)};
+    var (r3,_)=Started(w with{Enemies=[far]},o);
+    r3.Tick(w with{Enemies=[far]},1);
+    Assert(r3.State!=RunState.Hunting, "Too far to take in passing. "+r3.Status);
+    o.HuntOrder=CrystalHuntOrder.MonstersFirst;
+    var (r4,_)=Started(w,o);
+    r4.Tick(w,1);
+    Assert(r4.State==RunState.Hunting, "Monsters first, even with a FATE up. "+r4.Status);
+    r4.Tick(w,7);
+    Assert(r4.State==RunState.Hunting, "And the FATE doesn't end the hunt. "+r4.Status);
+    var (r5,_)=Started(w with{Crystal=new CrystalState([0,0,0,0,0,0,0],false){QuestAccepted=true}},o);
+    r5.Tick(w with{Crystal=new CrystalState([0,0,0,0,0,0,0],false){QuestAccepted=true}},1);
+    Assert(r5.State!=RunState.Hunting, "Accepted but not loaded: no hunt. "+r5.Status);
+});
 Test("1.7 relic item goals: a zone is left once its item is in the bag, and the session ends when all are", () =>
 {
     var step=RelicCatalog.Steps.First(s=>s.Id=="phantom-demiatma");
