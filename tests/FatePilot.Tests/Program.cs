@@ -248,6 +248,39 @@ Test("1.8.1 crystal monsters with a FATE up: taken in passing when in sight, or 
     r5.Tick(w with{Crystal=new CrystalState([0,0,0,0,0,0,0],false){QuestAccepted=true}},1);
     Assert(r5.State!=RunState.Hunting, "Accepted but not loaded: no hunt. "+r5.Status);
 });
+Test("1.8.2 monsters only: own route from the crystal, no FATE, next zone, ends when none is left", () =>
+{
+    // Read from a real game (Martial Memories: uolon and lesser apollyon slain, every zone's FATEs 5/5).
+    ushort[] real=[0x8A1F,0x4008,0x0480,0x0002,0x0505,0x0505,0x0505];
+    var tasks=PhantomCrystal.Tasks;
+    Assert(PhantomCrystal.Done(tasks.First(t=>t.Counter==44),real) && PhantomCrystal.Done(tasks.First(t=>t.Counter==47),real), "uolon and apollyon slain");
+    Assert(!PhantomCrystal.Done(tasks.First(t=>t.Counter==45),real) && !PhantomCrystal.Done(tasks.First(t=>t.Counter==40),real), "ocelot and ratel missing");
+    Assert(PhantomCrystal.Zones.All(z=>PhantomCrystal.Done(PhantomCrystal.In(z).First(t=>t.Kind==CrystalTaskKind.Fate),real)), "FATEs 5/5 everywhere");
+    var urq=new Destination(1187,200,"Urqopacha"); var koz=new Destination(1188,201,"Kozama'uka");
+    var route=PhantomCrystal.HuntRoute(real,[koz,urq,zone1]);
+    Assert(route.SequenceEqual([urq,koz]), "Crystal order, unlocked zones only");
+    var o=Options(); o.ReturnAfterFates=0; o.Route=route; o.HuntCrystalMonsters=true; o.HuntOrder=CrystalHuntOrder.MonstersOnly;
+    var up=fate with{TerritoryId=1187};
+    var away=world with{Territory=1000,Fates=[fate],Crystal=new CrystalState(real,true)};
+    var (r,rt)=Started(away,o);
+    r.Tick(away,1);
+    Assert(r.Selected==null && rt.Teleports.LastOrDefault()==urq, "Elsewhere, FATE up: straight to the first zone. "+r.Status);
+    var w=world with{Territory=1187,Fates=[up],Crystal=new CrystalState(real,true)};
+    var (r2,rt2)=Started(w,o);
+    r2.Tick(w,1);
+    Assert(r2.State==RunState.Hunting && r2.Selected==null, "In the zone, FATE up: hunt. "+r2.Status);
+    ushort[] urqDone=[0x8A1F,0x4008,0x04F8,0x0002,0x0505,0x0505,0x0505];
+    var w2=w with{Crystal=new CrystalState(urqDone,true)};
+    r2.Tick(w2,2); r2.Tick(w2,3);
+    Assert(r2.Selected==null && rt2.Teleports.LastOrDefault()==koz, "Zone's monsters done: next zone, still no FATE. "+r2.Status);
+    ushort[] all=[0xFFFF,0xFFFF,0xFFFF,0xFFFF,0x0505,0x0505,0x0505];
+    var (r3,_)=Started(w with{Crystal=new CrystalState(all,true)},o);
+    r3.Tick(w with{Crystal=new CrystalState(all,true)},1);
+    Assert(r3.State==RunState.Finished, "Nothing left: session ends. "+r3.Status);
+    var (r4,_)=Started(w with{Crystal=null},o);
+    r4.Tick(w with{Crystal=null},1);
+    Assert(!r4.IsRunning && r4.Selected==null, "No crystal reading: stops and says why. "+r4.Status);
+});
 Test("1.7 relic item goals: a zone is left once its item is in the bag, and the session ends when all are", () =>
 {
     var step=RelicCatalog.Steps.First(s=>s.Id=="phantom-demiatma");
