@@ -33,6 +33,9 @@ public sealed partial class Runner
         {
             if (candidate.AvoidGemstoneCap && (w.GemstoneCap <= 0 || candidate.GemstoneCapReserve >= w.GemstoneCap))
                 throw new InvalidOperationException(L.T("O limite de gemstones não está disponível ou a reserva é maior que o limite."));
+            // 1.8.2: a "monsters only" session keeps the route built from the crystal at start.
+            if (MonstersOnly && candidate.HuntCrystalMonsters && candidate.HuntOrder == CrystalHuntOrder.MonstersOnly)
+            { candidate.Route = options.Route; candidate.FollowLevelRoute = false; }
             // Validation precedes all runtime changes; counters and in-flight payment records are preserved.
             runtime.UpdateOptions(candidate);
             options = candidate;

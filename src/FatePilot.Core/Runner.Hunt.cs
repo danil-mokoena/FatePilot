@@ -20,7 +20,7 @@ public sealed partial class Runner
     private void ResetHunt() { huntTask = null; huntSpot = null; huntSkipUntil.Clear(); }
 
     private IEnumerable<CrystalTask> MissingMonsters(World w, double now) =>
-        options.HuntCrystalMonsters && crystal is { QuestActive: true } read && options.Route.Any(d => d.TerritoryId == w.Territory)
+        options.HuntCrystalMonsters && crystal is { QuestActive: true } read && (MonstersOnly || options.Route.Any(d => d.TerritoryId == w.Territory))
             ? PhantomCrystal.In(w.Territory).Where(t => t.Kind == CrystalTaskKind.Kill && !PhantomCrystal.Done(t, read.Raw)
                 && huntSkipUntil.GetValueOrDefault(t.Counter) <= now)
             : [];
@@ -28,7 +28,49 @@ public sealed partial class Runner
     // 1.8.1: a missing monster this close is taken on the way, even with a FATE up.
     private const float HuntInPassingRange = 50f;
     private bool huntInPassing;
-    private bool MonstersFirst => options.HuntOrder == CrystalHuntOrder.MonstersFirst;
+    private bool MonstersFirst => options.HuntOrder is CrystalHuntOrder.MonstersFirst or CrystalHuntOrder.MonstersOnly;
+    private bool MonstersOnly => options.HuntCrystalMonsters && options.HuntOrder == CrystalHuntOrder.MonstersOnly;
+
+    // 1.8.2: "monsters only": no FATE. Hunt this zone's missing monsters, then the next route zone
+    // that still has one, and end the session when none is left. The plugin fills the route.
+    private void SelectMonstersOnly(World w, double now)
+    {
+        crystal = w.Crystal;
+        if (crystal is not { QuestActive: true } read)
+        { Stop(L.T("A caça só de monstros precisa da leitura do cristal (missão Final Phantasm aceita)."), true); return; }
+        var left = options.Route.Where(d => PhantomCrystal.MonstersLeft(d.TerritoryId, read.Raw)).ToList();
+        if (left.Count == 0) { Finish(L.T("Todos os monstros do cristal foram abatidos.")); return; }
+        bool Ready(Destination d) => PhantomCrystal.In(d.TerritoryId).Any(t => t.Kind == CrystalTaskKind.Kill
+            && !PhantomCrystal.Done(t, read.Raw) && huntSkipUntil.GetValueOrDefault(t.Counter) <= now);
+        Destination? Next() => left.Where(d => d.TerritoryId != w.Territory).FirstOrDefault(Ready);
+        if (left.All(d => d.TerritoryId != w.Territory))
+        {
+            var target = Next() ?? left[0];
+            runtime.Log(L.T("Caça do cristal: seguindo para {0}.", target.Name));
+            nextInstance = 0;
+            Teleport(target, w, now);
+            return;
+        }
+        if (TrySummonCompanion(w, now)) return;
+        if (!w.NavReady)
+        {
+            Note(L.T("Esperando o módulo de navegação carregar o mapa desta zona…"));
+            if (now - since > 180) Stop(L.T("módulo de navegação não carregou a malha desta zona em 180 segundos."), true);
+            return;
+        }
+        if (TryHunt(w, now)) return;
+        // This zone's missing monsters were all set aside for a while: another zone, or wait here.
+        if (Next() is { } other)
+        {
+            runtime.Log(L.T("Caça do cristal: seguindo para {0}.", other.Name));
+            nextInstance = 0;
+            Teleport(other, w, now);
+            return;
+        }
+        var wait = huntSkipUntil.Values.Where(t => t > now).DefaultIfEmpty(now).Min() - now;
+        if (State != RunState.Waiting) Enter(RunState.Waiting, L.T("Aguardando os monstros que faltam reaparecerem."), now);
+        Status = L.T("Aguardando os monstros que faltam reaparecerem ({0} s).", (int)Math.Ceiling(wait));
+    }
 
     // inPassing: only a missing monster already in sight within HuntInPassingRange.
     private bool TryHunt(World w, double now, bool inPassing = false)

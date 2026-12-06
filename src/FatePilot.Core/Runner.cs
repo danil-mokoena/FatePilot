@@ -270,12 +270,14 @@ public sealed partial class Runner(IRuntime runtime)
                 return;
             }
         }
-        if (TryQuota(w, now)) return;
+        if (!MonstersOnly && TryQuota(w, now)) return;
         if (TryGarden(w, now)) return;
         if (TryRestock(w, now)) return;
         if (TryRepair(w, now)) return;
         if (TryAdvanceJobQueue(w, now)) return;
         if (TryEatFood(w, now)) return;
+        // 1.8.2: the crystal's monsters only, no FATE.
+        if (MonstersOnly) { SelectMonstersOnly(w, now); return; }
         // Zone time budget: move on to the next route zone after N minutes, between FATEs.
         if (options.MinutesPerZone > 0 && now - zoneSince >= options.MinutesPerZone * 60 &&
             NextRouteZone(w.Territory) is { } budgetZone)

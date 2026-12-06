@@ -31,8 +31,9 @@ public sealed record CrystalState(IReadOnlyList<ushort> Raw, bool QuestActive)
     public IReadOnlyList<ushort> Tracked { get; init; } = [];
 }
 
-// 1.8.1: when the crystal's monsters are hunted.
-public enum CrystalHuntOrder { FatesFirst, MonstersFirst }
+// 1.8.1: when the crystal's monsters are hunted. 1.8.2: MonstersOnly does no FATE at all and builds
+// its own route from the zones whose monsters are missing.
+public enum CrystalHuntOrder { FatesFirst, MonstersFirst, MonstersOnly }
 
 public static class PhantomCrystal
 {
@@ -102,4 +103,17 @@ public static class PhantomCrystal
         In(territory).Where(t => hunt || t.Kind == CrystalTaskKind.Fate).All(t => Done(t, raw));
 
     public static bool ZoneOpen(uint territory, IReadOnlyList<ushort> raw) => In(territory).Any(t => !Done(t, raw));
+
+    public static bool MonstersLeft(uint territory, IReadOnlyList<ushort> raw) =>
+        In(territory).Any(t => t.Kind == CrystalTaskKind.Kill && !Done(t, raw));
+
+    // 1.8.2: the route of the "monsters only" hunt: one unlocked aetheryte per zone with a monster
+    // missing, in the crystal's zone order.
+    public static List<Destination> HuntRoute(IReadOnlyList<ushort> raw, IEnumerable<Destination> unlocked)
+    {
+        var all = unlocked.ToList();
+        return Zones.Where(z => MonstersLeft(z, raw))
+            .Select(z => all.FirstOrDefault(d => d.TerritoryId == z))
+            .OfType<Destination>().ToList();
+    }
 }
