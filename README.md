@@ -5,7 +5,13 @@
 
 FatePilot is an independent Dalamud plugin that coordinates FATE sessions across selected zones and instances. Set a route, choose a return goal, manage teleport costs and follow the session from a compact, multilingual dashboard.
 
-**Version:** 1.8.2 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+**Version:** 1.8.3 · **Dalamud API:** 15 · **Build:** .NET 10 / C#
+
+### Fixed in 1.8.3
+
+- **The Phantom crystal is really read now.** The real cause of "Couldn't read the game's quest progress" since 1.8.0: the game structure (ClientStructs) declares 10 counter slots, but the crystal uses 11. The last slot holds the FATE counters of Heritage Found and Living Memory. Reading it threw an error, and the whole reading was lost. The counters are now read straight from memory, at the offsets checked against a real crystal. Counters already filled in also count as proof that the crystal is loaded.
+
+191 local tests pass, with zero build warnings/errors. Untested in game.
 
 ### New in 1.8.2
 
