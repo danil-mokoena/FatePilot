@@ -135,6 +135,9 @@ public sealed class RunOptions
     // monsters too when HuntCrystalMonsters is on). FateQuota stays as the fallback if it can't be read.
     public bool PhantomCrystal { get; set; }
     public bool HuntCrystalMonsters { get; set; }
+    // 1.8.1: FatesFirst hunts between FATEs (and a missing monster in sight before heading to a FATE);
+    // MonstersFirst clears the zone's monsters before its FATEs.
+    public CrystalHuntOrder HuntOrder { get; set; } = CrystalHuntOrder.FatesFirst;
 
     public void Validate()
     {

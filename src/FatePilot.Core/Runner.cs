@@ -297,8 +297,16 @@ public sealed partial class Runner(IRuntime runtime)
             if (now - since > 180) Stop(L.T("módulo de navegação não carregou a malha desta zona em 180 segundos."), true);
             return;
         }
+        // 1.8.1: monsters first, when the player chose so.
+        if (MonstersFirst && TryHunt(w, now)) return;
         var fate = Selection.Choose(w, options, excludedUntil, now);
-        if (fate != null) { BeginFate(fate, w, now); return; }
+        if (fate != null)
+        {
+            // 1.8.1: a missing crystal monster in sight is taken before heading to the FATE.
+            if (TryHunt(w, now, inPassing: true)) return;
+            BeginFate(fate, w, now);
+            return;
+        }
         // 1.8: no FATE to do: hunt the Phantom crystal's monsters of this zone, if any are missing.
         if (TryHunt(w, now)) return;
         if (State != RunState.Waiting) { idleSince = now; Enter(RunState.Waiting, L.T("Aguardando FATEs elegíveis."), now); }

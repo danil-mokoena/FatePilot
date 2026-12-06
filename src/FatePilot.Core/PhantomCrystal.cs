@@ -22,7 +22,17 @@ public sealed record CrystalTask(int Counter, uint Territory, CrystalTaskKind Ki
 }
 
 // The crystal's counters as read from the game: Raw[i] = QuestCustomTodoManager.Data16[4 + i].
-public sealed record CrystalState(IReadOnlyList<ushort> Raw, bool QuestActive);
+// QuestActive: the crystal's counters are loaded (the quest is in the client's progress list).
+// 1.8.1: QuestAccepted/QuestComplete/Tracked tell the player why it isn't, when it isn't.
+public sealed record CrystalState(IReadOnlyList<ushort> Raw, bool QuestActive)
+{
+    public bool QuestAccepted { get; init; } = QuestActive;
+    public bool QuestComplete { get; init; }
+    public IReadOnlyList<ushort> Tracked { get; init; } = [];
+}
+
+// 1.8.1: when the crystal's monsters are hunted.
+public enum CrystalHuntOrder { FatesFirst, MonstersFirst }
 
 public static class PhantomCrystal
 {

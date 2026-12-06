@@ -2,10 +2,11 @@ using System.Numerics;
 
 namespace FatePilot.Core;
 
-// 1.8: the Phantom crystal's "Slay a ..." monsters. Hunted only while no eligible FATE is up (FATEs
-// expire, monsters respawn): fly to the monster's spawn area, recognise it by its base id, fight it
-// with the same Engage as FATE enemies, and read the crystal's counter to know it counted. A monster
-// not found around its spawn area is set aside for 5 minutes; a FATE that shows up ends the hunt.
+// 1.8: the Phantom crystal's "Slay a ..." monsters: fly to the monster's spawn area, recognise it by
+// its base id, fight it with the same Engage as FATE enemies, and read the crystal's counter to know
+// it counted. A monster not found around its spawn area is set aside for 5 minutes. By default they
+// are hunted while no eligible FATE is up (a FATE that shows up ends the hunt), plus, since 1.8.1, a
+// missing one in sight is taken before heading to a FATE; HuntOrder.MonstersFirst clears them first.
 public sealed partial class Runner
 {
     private CrystalTask? huntTask;
@@ -24,15 +25,24 @@ public sealed partial class Runner
                 && huntSkipUntil.GetValueOrDefault(t.Counter) <= now)
             : [];
 
-    private bool TryHunt(World w, double now)
+    // 1.8.1: a missing monster this close is taken on the way, even with a FATE up.
+    private const float HuntInPassingRange = 50f;
+    private bool huntInPassing;
+    private bool MonstersFirst => options.HuntOrder == CrystalHuntOrder.MonstersFirst;
+
+    // inPassing: only a missing monster already in sight within HuntInPassingRange.
+    private bool TryHunt(World w, double now, bool inPassing = false)
     {
         if (PendingReturnGoal != ReturnGoal.None || !w.NavReady || w.InCombat) return false;
         crystal = w.Crystal;
         var missing = MissingMonsters(w, now).ToList();
         if (missing.Count == 0) return false;
+        bool InSight(CrystalTask t) => w.Enemies.Any(e => t.Matches(e) && (!inPassing || Vector3.Distance(w.Position, e.Position) <= HuntInPassingRange));
         // One already in sight first, then the closest spawn area.
-        var task = missing.FirstOrDefault(t => w.Enemies.Any(t.Matches))
-            ?? missing.MinBy(t => Vector2.Distance(new(w.Position.X, w.Position.Z), new(t.Spawn.X, t.Spawn.Z)))!;
+        var task = missing.FirstOrDefault(InSight);
+        if (task == null && inPassing) return false;
+        task ??= missing.MinBy(t => Vector2.Distance(new(w.Position.X, w.Position.Z), new(t.Spawn.X, t.Spawn.Z)))!;
+        huntInPassing = inPassing;
         huntTask = task; huntSpot = null; huntSearch = 0; huntSpotSince = now; lastHuntFateCheck = now;
         lastPosition = w.Position; lastMotion = now;
         Enter(RunState.Hunting, L.T("Caçando {0} para o cristal.", task.Name), now);
@@ -64,8 +74,9 @@ public sealed partial class Runner
             return;
         }
         if (PendingReturnGoal != ReturnGoal.None) { EndHunt(SessionGoals.Label(PendingReturnGoal), now); return; }
-        // FATEs first: they expire, the monsters come back.
-        if (!w.InCombat && now - lastHuntFateCheck >= 5)
+        // FATEs first: they expire, the monsters come back. Not for a monster taken in passing (it is
+        // close, the FATE waits) nor when the player put the monsters first.
+        if (!huntInPassing && !MonstersFirst && !w.InCombat && now - lastHuntFateCheck >= 5)
         {
             lastHuntFateCheck = now;
             if (Selection.Choose(w, options, excludedUntil, now) is { } fate)
@@ -77,6 +88,7 @@ public sealed partial class Runner
                 return;
             }
         }
+        if (huntInPassing && now - since > 120) { SkipHunt(L.T("{0} não foi abatido em 2 minutos; seguindo para o FATE.", task.Name), now); return; }
         if (now - since > 600) { SkipHunt(L.T("{0} não foi abatido em 10 minutos; tentando outro alvo.", task.Name), now); return; }
 
         var threat = w.Enemies.Where(e => e.TargetingPlayer).MinBy(e => Vector3.Distance(w.Position, e.Position));
@@ -104,6 +116,8 @@ public sealed partial class Runner
         }
         runtime.SetCombat(false);
         if (w.InCombat) { Note(L.T("Em combate sem alvo visível; aguardando.")); return; }
+        // Taken in passing and gone from sight: back to the FATE, no search.
+        if (huntInPassing) { EndHunt(L.T("{0} saiu de vista; voltando ao FATE.", task.Name), now); return; }
 
         // Nothing in sight: the spawn area, then a few points around it.
         huntSpot ??= Spot(w, task.Spawn);
