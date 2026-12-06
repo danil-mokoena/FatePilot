@@ -14,12 +14,16 @@ internal sealed unsafe partial class GameRuntime
         {
             var manager = QuestCustomTodoManager.Instance();
             if (manager == null) return null;
-            var active = false;
             var count = Math.Min((int)manager->QuestCount, manager->QuestIds.Length);
-            for (var i = 0; i < count; i++) if (manager->QuestIds[i] == PhantomCrystal.QuestId) active = true;
+            var tracked = new List<ushort>();
+            for (var i = 0; i < count; i++) tracked.Add(manager->QuestIds[i]);
+            var active = tracked.Contains(PhantomCrystal.QuestId);
             var raw = new ushort[PhantomCrystal.Slots];
             for (var i = 0; i < raw.Length; i++) raw[i] = manager->Data16[PhantomCrystal.FirstSlot + i];
-            return new CrystalState(raw, active);
+            var quests = QuestManager.Instance();
+            var accepted = active || (quests != null && quests->IsQuestAccepted((ushort)PhantomCrystal.QuestId));
+            var complete = QuestManager.IsQuestComplete((ushort)PhantomCrystal.QuestId);
+            return new CrystalState(raw, active) { QuestAccepted = accepted, QuestComplete = complete, Tracked = tracked };
         }
         catch (Exception) { return null; }
     }

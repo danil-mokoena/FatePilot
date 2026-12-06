@@ -99,7 +99,8 @@ internal sealed partial class MainWindow
         else
         {
             ImGui.TextWrapped(L.T("Cada cristal pede {0} FATEs com nota máxima (ouro) por zona de Dawntrail. Marque as zonas que ainda faltam no seu cristal (Martial Memories).", PhantomCrystal.FatesNeeded));
-            ImGui.TextColored(Gold, L.T("A missão Final Phantasm não está ativa (ou não foi possível ler o cristal): o FatePilot conta os FATEs desta sessão."));
+            ImGui.TextColored(Gold, CrystalProblem(read));
+            ImGui.TextDisabled(L.T("Enquanto isso, o FatePilot conta os FATEs desta sessão e a caça aos monstros fica parada."));
         }
         ImGui.Spacing();
         foreach (var territory in PhantomCrystal.Zones)
@@ -127,8 +128,17 @@ internal sealed partial class MainWindow
         ImGui.Spacing();
         var o = config.Options;
         var hunt = o.HuntCrystalMonsters;
-        if (ImGui.Checkbox(L.T("Caçar os monstros do cristal quando não houver FATE") + "###huntCrystal", ref hunt)) { o.HuntCrystalMonsters = hunt; SaveSettings(); }
-        Help(L.T("Entre um FATE e outro, o FatePilot vai até onde cada monstro que falta costuma aparecer, reconhece o monstro pelo jogo e luta com ele. Um FATE que aparecer tem prioridade. Precisa da leitura do cristal."));
+        if (ImGui.Checkbox(L.T("Caçar os monstros do cristal") + "###huntCrystal", ref hunt)) { o.HuntCrystalMonsters = hunt; SaveSettings(); }
+        Help(L.T("O FatePilot vai até onde cada monstro que falta costuma aparecer, reconhece o monstro pelo jogo e luta com ele. Um monstro que falta e está à vista (até 50 yalms) é abatido antes de seguir para o FATE. Precisa da leitura do cristal."));
+        if (hunt)
+        {
+            ImGui.Indent();
+            var first = o.HuntOrder == CrystalHuntOrder.MonstersFirst;
+            if (ImGui.RadioButton(L.T("FATEs primeiro (caça entre um FATE e outro)") + "###huntFates", !first)) { o.HuntOrder = CrystalHuntOrder.FatesFirst; SaveSettings(); }
+            if (ImGui.RadioButton(L.T("Monstros primeiro (mesmo com FATE ativo)") + "###huntMobs", first)) { o.HuntOrder = CrystalHuntOrder.MonstersFirst; SaveSettings(); }
+            Help(L.T("Com os monstros primeiro, o FatePilot termina os monstros que faltam na zona antes de fazer os FATEs dela. Um monstro que não aparece perto do ponto conhecido fica para depois (5 minutos) e os FATEs seguem."));
+            ImGui.Unindent();
+        }
         if (o.PhantomCrystal)
         {
             var use = true;
@@ -148,6 +158,16 @@ internal sealed partial class MainWindow
         if (build) BuildCrystalRoute();
         EndCard();
     }
+
+    // 1.8.1: why the crystal can't be read, in the player's terms.
+    private static string CrystalProblem(CrystalState? read) => read switch
+    {
+        null => L.T("Não foi possível ler o progresso de missões do jogo."),
+        { QuestComplete: true } => L.T("A missão Final Phantasm já foi concluída neste personagem."),
+        { QuestAccepted: true } => L.T("A missão Final Phantasm está aceita, mas o jogo ainda não carregou o progresso do cristal. Abra o cristal (Martial Memories) uma vez ou troque de zona. Missões com progresso carregado: {0}.",
+            read.Tracked.Count == 0 ? "—" : string.Join(", ", read.Tracked)),
+        _ => L.T("A missão Final Phantasm não está aceita neste personagem. Aceite-a para que o FatePilot leia o cristal."),
+    };
 
     private void BuildCrystalRoute()
     {
